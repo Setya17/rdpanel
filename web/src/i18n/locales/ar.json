@@ -496,7 +496,26 @@
     "rdcli": "rdcli",
     "rdcliInventory": "نسخ rdcli inventory",
     "rdcliShell": "نسخ rdcli shell",
-    "rdcliCopied": "تم نسخ أمر rdcli"
+    "rdcliCopied": "تم نسخ أمر rdcli",
+    "wol": {
+      "wake": "تشغيل",
+      "wakeHint": "إرسال حزمة Wake-on-LAN السحرية إلى هذا الجهاز",
+      "sent": "تم إرسال حزمة Wake-on-LAN",
+      "sentCount_zero": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "sentCount_one": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "sentCount_two": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "sentCount_few": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "sentCount_many": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "sentCount_other": "تم إرسال حزمة Wake-on-LAN إلى عدد {{count}} من الأجهزة، وتم تخطي {{skipped}}",
+      "mac": "عنوان MAC",
+      "lanIp": "عنوان IP في الشبكة المحلية",
+      "reason": {
+        "disabled": "Wake-on-LAN متوقف",
+        "online": "الجهاز متصل",
+        "no_mac": "لا يوجد عنوان MAC معروف بعد (لم يتصل الجهاز من الشبكة المحلية)",
+        "not_lan": "اتصل الجهاز آخر مرة من خارج الشبكة المحلية"
+      }
+    }
   },
   "users": {
     "description": "الحسابات والأدوار والمصادقة الثنائية والجلسات.",
@@ -1491,6 +1510,16 @@
       "email": "خادم SMTP الصادر لرموز التحقق وإعادة تعيين كلمة المرور.",
       "retention": "فترات الاحتفاظ التلقائي لسجلات الاتصالات والملفات والإنذارات.",
       "backup": "تصدير أو استعادة الإعدادات والمستخدمين والأجهزة ودفاتر العناوين."
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "تشغيل الأجهزة غير المتصلة من اللوحة. تُتعلَّم عناوين MAC من نبضات الاتصال القادمة من الشبكة المحلية.",
+      "enabled": "مفعّل",
+      "enabledHint": "تقرأ اللوحة عنوان MAC للأجهزة التي تتصل من الشبكة المحلية من جدول ARP للمضيف. يمكن للمسؤولين تشغيل أي جهاز، وللمستخدمين أجهزتهم.",
+      "networks": "شبكات LAN",
+      "networksHint": "نطاقات IPv4 بصيغة CIDR مفصولة بفواصل. فارغ: {{value}}",
+      "networksHintNone": "نطاقات IPv4 بصيغة CIDR مفصولة بفواصل، مثل 192.168.1.0/24. لا توجد قيمة افتراضية (MASK غير محدد).",
+      "networksInvalid": "أدخل شبكات IPv4 مثل 192.168.1.0/24 مفصولة بفواصل"
     }
   },
   "security": {

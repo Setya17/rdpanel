@@ -227,6 +227,8 @@ describe("panel settings form", () => {
     personal_share_api_tokens: false,
     access_window_default_minutes: "15",
     access_window_max_minutes: "60",
+    wol_enabled: false,
+    wol_networks: "",
     metrics_per_device: true,
     log_level: "debug",
     webhook_url: " https://hooks.example.com/x?token=1 ",

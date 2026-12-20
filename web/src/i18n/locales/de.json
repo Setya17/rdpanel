@@ -443,7 +443,22 @@
     "rdcli": "rdcli",
     "rdcliInventory": "rdcli inventory kopieren",
     "rdcliShell": "rdcli shell kopieren",
-    "rdcliCopied": "rdcli-Befehl kopiert"
+    "rdcliCopied": "rdcli-Befehl kopiert",
+    "wol": {
+      "wake": "Aufwecken",
+      "wakeHint": "Ein Wake-on-LAN-Magic-Packet an dieses Gerät senden",
+      "sent": "Wake-on-LAN-Paket gesendet",
+      "sentCount_one": "Wake-on-LAN-Paket an {{count}} Gerät gesendet, {{skipped}} übersprungen",
+      "sentCount_other": "Wake-on-LAN-Paket an {{count}} Geräte gesendet, {{skipped}} übersprungen",
+      "mac": "MAC-Adresse",
+      "lanIp": "LAN-IP",
+      "reason": {
+        "disabled": "Wake-on-LAN ist ausgeschaltet",
+        "online": "Das Gerät ist online",
+        "no_mac": "Noch keine MAC-Adresse bekannt (das Gerät hat sich nicht aus dem LAN gemeldet)",
+        "not_lan": "Das Gerät hat sich zuletzt von außerhalb des LAN gemeldet"
+      }
+    }
   },
   "users": {
     "description": "Konten, Rollen, 2FA und Sitzungen.",
@@ -1382,6 +1397,16 @@
       "email": "Ausgehender SMTP-Server für Bestätigungscodes und Passwort-Resets.",
       "retention": "Aufbewahrungsfristen für Verbindungs-, Datei-, Alarm- und Admin-Protokolle.",
       "backup": "Sicherung und Wiederherstellung von Einstellungen, Nutzern, Geräten und Adressbüchern."
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "Offline-Geräte aus dem Panel aufwecken. MAC-Adressen werden aus Heartbeats gelernt, die aus dem LAN kommen.",
+      "enabled": "Aktiviert",
+      "enabledHint": "Das Panel liest die MAC-Adresse von Geräten, die sich aus dem LAN melden, aus der ARP-Tabelle des Hosts. Admins können jedes Gerät aufwecken, Benutzer ihre eigenen.",
+      "networks": "LAN-Netze",
+      "networksHint": "IPv4-CIDRs, durch Kommas getrennt. Leer: {{value}}",
+      "networksHintNone": "IPv4-CIDRs, durch Kommas getrennt, z. B. 192.168.1.0/24. Kein Standard (MASK ist nicht gesetzt).",
+      "networksInvalid": "IPv4-Netze wie 192.168.1.0/24 angeben, durch Kommas getrennt"
     }
   },
   "security": {

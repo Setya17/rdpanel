@@ -1420,7 +1420,8 @@ export interface paths {
         /**
          * Bulk action on devices (admin).
          * @description `assign_owner` (owner_user_id, null = unassign), `assign_group` (device_group_id, null = none),
-         *     `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid).
+         *     `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid),
+         *     `wake` (Wake-on-LAN magic packets, 50 ms apart; devices that cannot be woken now are skipped).
          */
         post: operations["bulkDevices"];
         delete?: never;
@@ -1461,6 +1462,29 @@ export interface paths {
         put?: never;
         /** Ask the client to disconnect active sessions on its next heartbeat (admin). */
         post: operations["kickDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/devices/{device_id}/wake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a Wake-on-LAN magic packet to an offline device on the LAN (admin, or the device owner).
+         * @description The packet goes to the directed broadcast address of the LAN network (settings wol.networks)
+         *     that holds the device's learned address, UDP port 9. The MAC address is learned from the
+         *     panel host's ARP table while the device sends heartbeats from a LAN address. Audited as
+         *     device.wake. 409 codes: wol_disabled, wol_online, wol_no_mac, wol_not_lan.
+         */
+        post: operations["wakeDevice"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4672,10 +4696,27 @@ export interface components {
             items: components["schemas"]["Device"][];
         };
         DeviceDetail: components["schemas"]["Device"] & {
+            wol: components["schemas"]["DeviceWOL"];
             /** @description Last 10 connections to this device. */
             recent_connections: components["schemas"]["ConnectionAudit"][];
             /** @description Books (visible to the caller) containing this id. */
             address_books: components["schemas"]["GroupRef"][];
+        };
+        /** @description Wake-on-LAN state of a device. */
+        DeviceWOL: {
+            /** @description MAC address learned from the panel host's ARP table. */
+            mac: string | null;
+            /** @description LAN address the MAC address was learned for. */
+            ip: string | null;
+            /** Format: date-time */
+            seen_at: string | null;
+            /** @description A wake request would send a packet now. */
+            wakeable: boolean;
+            /**
+             * @description Why the device cannot be woken now (null when wakeable).
+             * @enum {string|null}
+             */
+            reason: "disabled" | "online" | "no_mac" | "not_lan" | null;
         };
         DeviceUpdate: {
             alias?: string;
@@ -4697,8 +4738,11 @@ export interface components {
             strategy_id?: number | null;
         };
         DeviceBulkRequest: {
-            /** @enum {string} */
-            action: "assign_owner" | "assign_group" | "assign_strategy" | "kick" | "delete";
+            /**
+             * @description wake skips devices that cannot be woken now (DeviceWOL.reason).
+             * @enum {string}
+             */
+            action: "assign_owner" | "assign_group" | "assign_strategy" | "kick" | "delete" | "wake";
             device_ids: number[];
             /** Format: int64 */
             owner_user_id?: number | null;
@@ -5900,6 +5944,14 @@ export interface components {
                 /** @description Longest access window an approval may ask for with window_seconds (default 60). */
                 access_window_max_minutes: number;
             };
+            wol: {
+                /** @description Wake-on-LAN: learn MAC addresses of LAN devices and allow waking them (default off). */
+                enabled: boolean;
+                /** @description IPv4 networks (CIDRs, comma separated) treated as the LAN; empty = auto_networks. */
+                networks: string;
+                /** @description Read-only: RDPANEL_WOL_NETWORKS, else MASK (the LAN given to hbbs). */
+                auto_networks: string;
+            };
             logging: {
                 /**
                  * @description Process log level; takes effect at once. Default RDPANEL_LOG_LEVEL.
@@ -6014,6 +6066,10 @@ export interface components {
                 personal_share_api_tokens?: boolean;
                 access_window_default_minutes?: number;
                 access_window_max_minutes?: number;
+            };
+            wol?: {
+                enabled?: boolean;
+                networks?: string;
             };
             logging?: {
                 /** @enum {string} */
@@ -8822,6 +8878,39 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    wakeDevice: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Must equal the rdpanel_csrf cookie. */
+                "X-CSRF-Token": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                device_id: components["parameters"]["DeviceId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The packet could not be sent (wol_send_failed). */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     listUsers: {

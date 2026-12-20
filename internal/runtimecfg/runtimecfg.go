@@ -15,6 +15,7 @@ import (
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/crypto"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/wol"
 )
 
 // Panel setting keys.
@@ -48,6 +49,10 @@ const (
 	// address derived from RDPANEL_PUBLIC_URL.
 	KeyClientIDServer    = "client_servers.id_server"
 	KeyClientRelayServer = "client_servers.relay_server"
+	// KeyWOLEnabled turns Wake-on-LAN on (default off, no env); KeyWOLNetworks
+	// are the LAN networks, "" falls back to RDPANEL_WOL_NETWORKS, then MASK.
+	KeyWOLEnabled  = "wol.enabled"
+	KeyWOLNetworks = "wol.networks"
 )
 
 // Webhook is the stored webhook setting. SecretEnc is sealed with
@@ -301,4 +306,35 @@ func (r *Runtime) ClientServers(ctx context.Context) (id, relay string) {
 		relay = c.ClientRelayServer
 	}
 	return id, relay
+}
+
+// WOLEnabled reports whether Wake-on-LAN is on.
+func (r *Runtime) WOLEnabled(ctx context.Context) bool {
+	return get(ctx, r, KeyWOLEnabled, false, nil)
+}
+
+// ValidWOLNetworks reports whether s is "" (configured default) or a list of
+// IPv4 CIDRs.
+func ValidWOLNetworks(s string) bool {
+	_, err := wol.ParseNetworks(s)
+	return err == nil
+}
+
+// WOLNetworksSetting returns the stored override ("" = the configured value).
+func (r *Runtime) WOLNetworksSetting(ctx context.Context) string {
+	return get(ctx, r, KeyWOLNetworks, "", ValidWOLNetworks)
+}
+
+// WOLNetworks returns the LAN networks for Wake-on-LAN: the panel setting,
+// else the configuration (RDPANEL_WOL_NETWORKS, then MASK). Nil means none.
+func (r *Runtime) WOLNetworks(ctx context.Context) wol.Networks {
+	s := r.WOLNetworksSetting(ctx)
+	if s == "" {
+		s = r.Config().HBBS.WOLNetworks
+	}
+	ns, err := wol.ParseNetworks(s)
+	if err != nil {
+		return nil
+	}
+	return ns
 }

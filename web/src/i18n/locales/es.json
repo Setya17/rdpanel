@@ -456,7 +456,23 @@
     "rdcli": "rdcli",
     "rdcliInventory": "Copiar rdcli inventory",
     "rdcliShell": "Copiar rdcli shell",
-    "rdcliCopied": "Comando rdcli copiado"
+    "rdcliCopied": "Comando rdcli copiado",
+    "wol": {
+      "wake": "Encender",
+      "wakeHint": "Enviar un paquete mágico Wake-on-LAN a este dispositivo",
+      "sent": "Paquete Wake-on-LAN enviado",
+      "sentCount_one": "Paquete Wake-on-LAN enviado a {{count}} dispositivo, {{skipped}} omitidos",
+      "sentCount_many": "Paquete Wake-on-LAN enviado a {{count}} de dispositivos, {{skipped}} omitidos",
+      "sentCount_other": "Paquete Wake-on-LAN enviado a {{count}} dispositivos, {{skipped}} omitidos",
+      "mac": "Dirección MAC",
+      "lanIp": "IP de LAN",
+      "reason": {
+        "disabled": "Wake-on-LAN está desactivado",
+        "online": "El dispositivo está en línea",
+        "no_mac": "Aún no se conoce la dirección MAC (el dispositivo no se ha conectado desde la LAN)",
+        "not_lan": "El dispositivo se conectó por última vez desde fuera de la LAN"
+      }
+    }
   },
   "users": {
     "description": "Cuentas, roles, 2FA y sesiones.",
@@ -1409,6 +1425,16 @@
       "email": "Servidor SMTP saliente para códigos de verificación y restablecimiento.",
       "retention": "Retención automática para registros de conexiones, archivos, alarmas y admin.",
       "backup": "Exportar o restaurar configuración, usuarios, dispositivos y libretas."
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "Encender dispositivos desconectados desde el panel. Las direcciones MAC se aprenden de los heartbeats que llegan desde la LAN.",
+      "enabled": "Activado",
+      "enabledHint": "El panel lee la dirección MAC de los dispositivos que se conectan desde la LAN en la tabla ARP del host. Los administradores pueden encender cualquier dispositivo; los usuarios, los suyos.",
+      "networks": "Redes LAN",
+      "networksHint": "CIDR IPv4 separados por comas. Vacío: {{value}}",
+      "networksHintNone": "CIDR IPv4 separados por comas, p. ej. 192.168.1.0/24. Sin valor predeterminado (MASK no está definido).",
+      "networksInvalid": "Introduce redes IPv4 como 192.168.1.0/24, separadas por comas"
     }
   },
   "security": {

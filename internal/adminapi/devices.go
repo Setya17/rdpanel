@@ -14,6 +14,7 @@ import (
 	"github.com/bropines/rdpanel/internal/events"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/wol"
 )
 
 // deviceDTO is components.schemas.Device.
@@ -54,6 +55,7 @@ type deviceDetailDTO struct {
 	deviceDTO
 	RecentConnections []deviceConnDTO `json:"recent_connections"`
 	AddressBooks      []groupRefDTO   `json:"address_books"`
+	WOL               deviceWOLDTO    `json:"wol"`
 }
 
 // deviceConnDTO is components.schemas.ConnectionAudit.
@@ -362,6 +364,8 @@ func (a *resources) handleGetDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := deviceDetailDTO{deviceDTO: dtos[0], RecentConnections: []deviceConnDTO{}, AddressBooks: []groupRefDTO{}}
+	enabled, nets := a.wolConfig(ctx)
+	out.WOL, _ = wolStatus(d, out.Online, enabled, nets)
 	conns, err := a.d.Store.ConnectionAudits.List(ctx, store.ClientAuditFilter{DeviceID: d.RustdeskID, Limit: 10})
 	if err != nil {
 		a.fail500(w, r, "get device", err)
@@ -596,9 +600,9 @@ func (a *resources) handleBulkDevices(w http.ResponseWriter, r *http.Request) {
 	}
 	fields := map[string]string{}
 	switch in.Action {
-	case "assign_owner", "assign_group", "assign_strategy", "kick", "delete":
+	case "assign_owner", "assign_group", "assign_strategy", "kick", "delete", "wake":
 	default:
-		fields["action"] = "must be one of assign_owner, assign_group, assign_strategy, kick, delete"
+		fields["action"] = "must be one of assign_owner, assign_group, assign_strategy, kick, delete, wake"
 	}
 	if len(in.DeviceIDs) == 0 || len(in.DeviceIDs) > 1000 {
 		fields["device_ids"] = "must contain 1 to 1000 ids"
@@ -628,6 +632,15 @@ func (a *resources) handleBulkDevices(w http.ResponseWriter, r *http.Request) {
 	ids := slices.Compact(slices.Sorted(slices.Values(in.DeviceIDs)))
 	res := bulkResultDTO{}
 	var (
+		wolOn   bool
+		wolNets wol.Networks
+		wakes   []*wakeTarget
+		wakeIDs []int64
+	)
+	if in.Action == "wake" {
+		wolOn, wolNets = a.wolConfig(ctx)
+	}
+	var (
 		changed  []*store.Device
 		prev     = map[int64]*int64{}
 		rustIDs  []string
@@ -636,6 +649,7 @@ func (a *resources) handleBulkDevices(w http.ResponseWriter, r *http.Request) {
 	)
 	err := a.d.Store.Tx(ctx, func(tx *store.Store) error {
 		res, changed, rustIDs, affected, revoked = bulkResultDTO{}, nil, nil, nil, 0
+		wakes, wakeIDs = nil, nil
 		for _, id := range ids {
 			d, err := tx.Devices.Get(ctx, id)
 			if errors.Is(err, store.ErrNotFound) {
@@ -672,6 +686,14 @@ func (a *resources) handleBulkDevices(w http.ResponseWriter, r *http.Request) {
 				changed = append(changed, d)
 			case "kick":
 				rustIDs = append(rustIDs, d.RustdeskID)
+			case "wake":
+				online, _ := a.presenceOf(d, a.d.Store.Now())
+				_, t := wolStatus(d, online, wolOn, wolNets)
+				if t == nil {
+					res.Skipped++
+					continue
+				}
+				wakes, wakeIDs = append(wakes, t), append(wakeIDs, d.ID)
 			case "delete":
 				var n int64
 				n, err = deleteDevice(ctx, tx, d)
@@ -691,6 +713,18 @@ func (a *resources) handleBulkDevices(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, id := range rustIDs {
 		a.d.Kicks.Kick(id)
+	}
+	for i, t := range wakes {
+		if i > 0 {
+			time.Sleep(wolBulkPause)
+		}
+		if err := a.sendWake(ctx, t); err != nil {
+			a.d.Log.WarnContext(ctx, "bulk wake", slog.Int64("device_id", wakeIDs[i]), slog.Any("err", err))
+			res.Affected--
+			affected = slices.DeleteFunc(affected, func(id int64) bool { return id == wakeIDs[i] })
+			res.Errors = append(res.Errors, bulkErrorDTO{ID: wakeIDs[i], Code: "wol_send_failed",
+				Message: "the magic packet could not be sent"})
+		}
 	}
 	if len(changed) > 0 {
 		fresh := make([]*store.Device, 0, len(changed))

@@ -191,6 +191,23 @@ function deviceVisible(d: db.MockDevice, u: db.MockUser) {
   return u.role === "admin" || d.owner_user_id === u.id;
 }
 
+/** DeviceWOL of a mock device; LAN = 192.168.0.0/16 and 10.0.0.0/16 unless overridden. */
+function wolOf(d: db.MockDevice): S["DeviceWOL"] {
+  const w = db.panelSettings.wol;
+  const base = { mac: d.wol_mac ?? null, ip: d.wol_ip ?? null, seen_at: d.wol_seen_at ?? null };
+  const lan = (w.networks || w.auto_networks).split(/[\s,;]+/).filter(Boolean).map((n) => n.split("/")[0]!.split(".").slice(0, 2).join(".") + ".");
+  const reason: S["DeviceWOL"]["reason"] = !w.enabled
+    ? "disabled"
+    : d.online
+      ? "online"
+      : !d.wol_mac
+        ? "no_mac"
+        : !lan.some((p) => d.wol_ip?.startsWith(p))
+          ? "not_lan"
+          : null;
+  return { ...base, wakeable: reason === null, reason };
+}
+
 function filterDevices(params: URLSearchParams, u: db.MockUser) {
   const q = params.get("q");
   const online = params.get("online");
@@ -874,8 +891,13 @@ export const handlers = [
     const b = await body<S["DeviceBulkRequest"]>(request);
     const ids = new Set(b.device_ids ?? []);
     let affected = 0;
+    let skipped = 0;
     for (const d of [...db.devices]) {
       if (!ids.has(d.id)) continue;
+      if (b.action === "wake" && !wolOf(d).wakeable) {
+        skipped++;
+        continue;
+      }
       affected++;
       if (b.action === "assign_owner") {
         d.owner_user_id = b.owner_user_id ?? null;
@@ -892,7 +914,7 @@ export const handlers = [
     }
     audit(u, `device.bulk_${b.action}`, "device", `${affected} devices`);
     db.refreshCounts();
-    return ok({ affected });
+    return ok({ affected, skipped });
   }),
   http.get(`${B}/devices`, ({ request }) => {
     const u = requireAuth();
@@ -940,6 +962,7 @@ export const handlers = [
       ...d,
       recent_connections: db.connections.filter((c) => c.device_id === d.id).slice(0, 10),
       address_books: inBooks.map((b) => ({ id: b.id, name: b.is_personal ? `${b.name} · ${b.owner.username}` : b.name })),
+      wol: wolOf(d),
     } satisfies S["DeviceDetail"]);
   }),
   http.patch(`${B}/devices/:id`, async ({ params, request }) => {
@@ -974,6 +997,16 @@ export const handlers = [
     db.devices.splice(i, 1);
     db.refreshCounts();
     return noContent();
+  }),
+  http.post(`${B}/devices/:id/wake`, ({ params }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    const d = db.devices.find((x) => x.id === Number(params.id));
+    if (!d || !deviceVisible(d, u)) return err(404, "not_found", "device not found");
+    const w = wolOf(d);
+    if (!w.wakeable) return err(409, `wol_${w.reason}`, "the device cannot be woken now");
+    audit(u, "device.wake", "device", d.rustdesk_id, { mac: w.mac });
+    return new HttpResponse(null, { status: 202 });
   }),
   http.post(`${B}/devices/:id/kick`, ({ params }) => {
     const u = requireAdmin();
@@ -1865,6 +1898,7 @@ export const handlers = [
     if (b.monitoring) Object.assign(s.monitoring, b.monitoring);
     if (b.clients) Object.assign(s.clients, b.clients);
     if (b.agents) Object.assign(s.agents, b.agents);
+    if (b.wol) Object.assign(s.wol, b.wol);
     if (b.logging) Object.assign(s.logging, b.logging);
     if (b.webhook) {
       if (b.webhook.url !== undefined) s.webhook.url = b.webhook.url;

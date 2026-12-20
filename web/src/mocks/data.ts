@@ -157,7 +157,7 @@ const HOST_PREFIX = ["ws", "lab", "srv", "pc", "nb", "kiosk", "build", "db", "gw
 const CPUS = ["Intel Core i7-12700", "AMD Ryzen 7 5800X", "Intel Xeon E-2388G", "Apple M2", "AMD EPYC 7313P", "Snapdragon 8 Gen 2", "Intel Core i5-1135G7"];
 const ALIASES = ["Reception", "Accounting PC", "Build agent", "NAS", "CEO laptop", "Meeting room", "Warehouse terminal", "Backup host", "Grafana", "Printer server"];
 
-export type MockDevice = S["Device"] & { kickRequested?: boolean };
+export type MockDevice = S["Device"] & { kickRequested?: boolean; wol_mac?: string | null; wol_ip?: string | null; wol_seen_at?: string | null };
 
 export const devices: MockDevice[] = Array.from({ length: 50 }, (_, i) => {
   const id = i + 1;
@@ -198,6 +198,17 @@ export const devices: MockDevice[] = Array.from({ length: 50 }, (_, i) => {
   };
   return d;
 });
+
+// Wake-on-LAN: devices last seen from a LAN address have a learned MAC address
+// (derived from the id, so the random sequence above stays unchanged).
+for (const d of devices) {
+  if (d.last_seen_ip?.startsWith("192.168.") || d.last_seen_ip?.startsWith("10.0.")) {
+    const b = [0x5c, 0x26, 0x0a, (d.id * 37) & 0xff, (d.id * 91) & 0xff, (d.id * 13) & 0xff];
+    d.wol_mac = b.map((x) => x.toString(16).padStart(2, "0")).join(":");
+    d.wol_ip = d.last_seen_ip;
+    d.wol_seen_at = d.last_heartbeat_at;
+  }
+}
 
 export function refreshCounts() {
   for (const u of users) {
@@ -619,6 +630,7 @@ export const panelSettings: S["PanelSettings"] = {
     access_window_default_minutes: 15,
     access_window_max_minutes: 60,
   },
+  wol: { enabled: true, networks: "", auto_networks: "192.168.0.0/16, 10.0.0.0/16" },
   logging: { level: "info" },
   auth: {
     password_login_enabled: true,

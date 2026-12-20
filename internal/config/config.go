@@ -26,6 +26,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/bropines/rdpanel/internal/wol"
 )
 
 // Config is the effective rdpanel configuration.
@@ -309,6 +311,10 @@ type HBBSConfig struct {
 	// Display only: unlike RelayPublicHost it leaves the Relays tab alone.
 	// Default: RelayPublicHost, else the host of the client ID server.
 	ClientRelayServer string `yaml:"client_relay_server"`
+	// WOLNetworks are the IPv4 networks (CIDRs, comma separated) treated as
+	// the LAN for Wake-on-LAN. Default: MASK, the LAN hbbs is given in the
+	// s6 image. The panel setting overrides it.
+	WOLNetworks string `yaml:"wol_networks"`
 	// PublicKeyFile is the hbbs public key served to clients. Default: <DataDir>/id_ed25519.pub.
 	PublicKeyFile string `yaml:"public_key_file"`
 	// Enabled turns on the hbbs/hbbr workers (presence poller, reconciler).
@@ -485,6 +491,15 @@ func Load(lookup LookupFunc) (*Config, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	if cfg.HBBS.WOLNetworks == "" {
+		// The s6 image hands MASK (the LAN) to hbbs; an unusable value only
+		// leaves Wake-on-LAN without a LAN, it does not stop the panel.
+		if v, ok := lookup("MASK"); ok {
+			if _, err := wol.ParseNetworks(v); err == nil {
+				cfg.HBBS.WOLNetworks = strings.TrimSpace(v)
+			}
+		}
+	}
 	return cfg, nil
 }
 
@@ -576,6 +591,7 @@ func (c *Config) envVars() []envVar {
 		{"RDPANEL_HBBS_RELAY_PUBLIC_HOST", str(&c.HBBS.RelayPublicHost)},
 		{"RDPANEL_CLIENT_ID_SERVER", str(&c.HBBS.ClientIDServer)},
 		{"RDPANEL_CLIENT_RELAY_SERVER", str(&c.HBBS.ClientRelayServer)},
+		{"RDPANEL_WOL_NETWORKS", str(&c.HBBS.WOLNetworks)},
 		{"RDPANEL_HBBS_PUBLIC_KEY_FILE", str(&c.HBBS.PublicKeyFile)},
 		{"RDPANEL_HBBS_ENABLED", boolean(&c.HBBS.Enabled)},
 		{"RDPANEL_HBBS_WEB_PROXY", boolean(&c.HBBS.WebProxy)},
@@ -826,6 +842,11 @@ func (c *Config) Validate() error {
 	}
 	if h := c.HBBS.ClientRelayServer; h != "" && !ValidHostPort(h) {
 		add("hbbs.client_relay_server %q: must be host[:port]", h)
+	}
+	if n := c.HBBS.WOLNetworks; n != "" {
+		if _, err := wol.ParseNetworks(n); err != nil {
+			add("hbbs.wol_networks %q: %v", n, err)
+		}
 	}
 	if c.HBBS.PollInterval < time.Second {
 		add("hbbs.poll_interval must be >= 1s")

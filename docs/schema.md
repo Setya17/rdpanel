@@ -24,6 +24,7 @@ automatically on start (`rdpanel serve`, `rdpanel user ...`).
 | `00022_server_share_links.sql` | server_share_links, user_groups.can_share_links ([share-links.md](share-links.md)) |
 | `00027_personal_book_shares.sql` | address_book_shares.tag_id (personal books shared by tag, [api.md](api.md#sharing-a-personal-address-book)) |
 | `00028_longer_windows.sql` | approvals.window_seconds up to 86400 (access windows up to a day) |
+| `00033_device_wol.sql` | devices.wol_mac, wol_ip, wol_seen_at (Wake-on-LAN, learned from the ARP table) |
 
 Later streams add new numbered files; never edit an applied migration.
 
@@ -206,6 +207,7 @@ One row per RustDesk ID (legacy `peers`, deduplicated).
 | last_heartbeat_at | last `/api/heartbeat` |
 | sysinfo_at | last sysinfo upload |
 | sysinfo_requested_at | heartbeat replies with `sysinfo` while `sysinfo_at` is older |
+| wol_mac, wol_ip, wol_seen_at | Wake-on-LAN: MAC address read from the host's ARP table for a heartbeat from a LAN address, that address, when |
 
 ### `address_books`
 
