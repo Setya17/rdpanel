@@ -49,7 +49,7 @@ A Go backend + React UI for [RustDesk](https://rustdesk.com), and a drop-in repl
     public share links (`/s/<token>`) that give anyone the same without an account, down to
     one-command installs (`irm … | iex`, `curl … | sh`) ([share links](docs/share-links.md));
   - audit logs, identity providers, hbbs/hbbr control;
-  - English, Russian, German, Spanish and Simplified Chinese, light and dark themes (RustDesk colours or neutral black, custom
+  - English, Russian, German, Spanish, Hungarian and Simplified Chinese, light and dark themes (RustDesk colours or neutral black, custom
     accent and backgrounds), a short tour after the first sign-in, mobile layout.
 - **Sign-in & Directory:**
   - password, TOTP 2FA with recovery codes, passkeys (WebAuthn) for the panel;

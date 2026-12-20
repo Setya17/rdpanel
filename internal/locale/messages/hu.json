@@ -1,0 +1,60 @@
+{
+  "mail": {
+    "test": {
+      "subject": "Teszt e-mail: {{.Title}}",
+      "lines": [
+        "Ez egy tesztüzenet a következőtől: {{.Title}}.",
+        "Ha megkaptad, a kimenő e-mail helyesen van beállítva."
+      ]
+    },
+    "verify_email": {
+      "subject": "{{.Code}} – {{.Title}} ellenőrző kód",
+      "lines": [
+        "Szia, {{.Username}}!",
+        "Ezzel a kóddal erősítheted meg az e-mail-címedet:",
+        "{{code .Code}}",
+        "A kód {{.Minutes}} percig érvényes. Ha nem te kérted, hagyd figyelmen kívül ezt az üzenetet."
+      ]
+    },
+    "login_code": {
+      "subject": "{{.Code}} – {{.Title}} bejelentkezési kód",
+      "lines": [
+        "Szia, {{.Username}}!",
+        "A bejelentkezési kódod:",
+        "{{code .Code}}",
+        "A kód {{.Minutes}} percig érvényes.{{if .IP}} Kérés innen: {{.IP}}.{{end}}",
+        "Ha nem te voltál, változtasd meg a jelszavadat: valaki ismeri."
+      ]
+    },
+    "password_reset": {
+      "subject": "{{.Title}} jelszó visszaállítása",
+      "lines": [
+        "Szia, {{.Username}}!",
+        "Valaki (remélhetőleg te) a fiókod jelszavának visszaállítását kérte{{if .IP}} innen: {{.IP}}{{end}}. Ezen a hivatkozáson választhatsz új jelszót:",
+        "{{link .Link}}",
+        "A hivatkozás egyszer használható, és {{.Minutes}} percig érvényes. A visszaállítás után minden munkamenet kijelentkezik.",
+        "Ha nem te kérted, hagyd figyelmen kívül ezt az üzenetet: a jelszavad nem változik."
+      ]
+    }
+  },
+  "oidc": {
+    "lang": "hu",
+    "title": "Bejelentkezve",
+    "body": "Bejelentkeztél a RustDeskbe.",
+    "button": "Vissza a RustDeskhez",
+    "hint": "Ezt a lapot bezárhatod.",
+    "fail_title": "A bejelentkezés nem sikerült",
+    "fail_hint": "Térj vissza a RustDeskhez, és próbáld újra.",
+    "confirm": {
+      "title": "Bejelentkezel a RustDeskbe?",
+      "intro": "Egy RustDesk-kliens a fiókoddal szeretne bejelentkezni. Csak akkor folytasd, ha ezt a bejelentkezést te magad indítottad ezen az eszközön.",
+      "account_label": "Fiók",
+      "device_label": "Eszköz",
+      "id_label": "RustDesk-ID",
+      "code_label": "Kód a hitelesítő alkalmazásodból",
+      "approve": "Bejelentkezés",
+      "cancel": "Mégse",
+      "hint": "Ha nem te indítottad, válaszd a Mégse gombot. Ez a kérés %d perc múlva lejár."
+    }
+  }
+}

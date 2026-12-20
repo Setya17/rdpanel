@@ -5207,7 +5207,7 @@ components:
       description: >-
         A language of the panel (ISO 639-1). The list is internal/locale/locale.go; adding a
         language there, here and in both translation folders is checked by the tests.
-      enum: [en, ru, de, zh, ar, es]
+      enum: [en, ru, de, zh, ar, es, hu]
     EmailSettings:
       type: object
       required: [source, enabled, host, port, username, password_set, from, encryption, insecure_skip_verify, default_locale, password_reset_available]
