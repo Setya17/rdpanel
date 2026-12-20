@@ -53,7 +53,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 env:
-  IMAGE: ghcr.io/bropines/rdpanel
+  IMAGE: git.dnrg.hu/slaszlo/rdpanel
   SERVER_REPO: bropines/rustdesk-server
   # The single pinned hbbs/hbbr source (push, tag and manual builds unless
   # server_ref overrides it); bump deliberately after testing a newer commit of
@@ -154,9 +154,9 @@ jobs:
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         if: env.PUSH == 'true'
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: git.dnrg.hu
+          username: slaszlo
+          password: ${{ secrets.GITEA_TOKEN }}
       - id: meta
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
         with:
@@ -190,13 +190,7 @@ jobs:
             DATE=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
             HBB_REPO=https://github.com/${{ env.SERVER_REPO }}
             HBB_REF=${{ needs.hbb.outputs.server_sha }}
-          provenance: mode=max
-          sbom: true
+          provenance: false
+          sbom: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: actions/attest-build-provenance@v2
-        if: env.PUSH == 'true'
-        with:
-          subject-name: ${{ env.IMAGE }}
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
