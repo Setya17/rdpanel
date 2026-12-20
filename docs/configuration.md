@@ -164,7 +164,10 @@ magic packet goes to the directed broadcast of that LAN network (for `192.168.3.
 
 Limits: one layer 2 network per LAN entry (the panel host must be in it, or the router must forward
 directed broadcasts), IPv4 only, and the device must have Wake-on-LAN enabled in its firmware and
-network adapter. A device never seen online from the LAN has no MAC address yet.
+network adapter. A device never seen online from the LAN has no MAC address yet. Heartbeats that
+arrive from the host's default gateway are ignored: behind hairpin NAT (clients reaching the panel
+through its public name) every client shows up with the router's address, so give LAN clients an
+internal DNS answer for the panel's name.
 
 ## Webhooks
 

@@ -95,3 +95,36 @@ func TestParseARPAndLookup(t *testing.T) {
 		t.Errorf("incomplete entry: %v", err)
 	}
 }
+
+// 192.168.3.0/24 on eth0 with the default route via 192.168.3.1, plus a
+// default route that is down (flags 0x0002) via 192.168.3.254.
+const routeTable = "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n" +
+	"eth0\t00000000\t0103A8C0\t0003\t0\t0\t0\t00000000\t0\t0\t0\n" +
+	"eth0\t0003A8C0\t00000000\t0001\t0\t0\t0\t00FFFFFF\t0\t0\t0\n" +
+	"eth1\t00000000\tFE03A8C0\t0002\t0\t0\t0\t00000000\t0\t0\t0\n"
+
+func TestParseRoutesAndIsGateway(t *testing.T) {
+	gws := ParseRoutes(strings.NewReader(routeTable))
+	if len(gws) != 1 || gws[0].String() != "192.168.3.1" {
+		t.Fatalf("ParseRoutes = %v", gws)
+	}
+	path := filepath.Join(t.TempDir(), "route")
+	if err := os.WriteFile(path, []byte(routeTable), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	old := RoutePath
+	RoutePath = path
+	defer func() { RoutePath = old }()
+	if !IsGateway(net.ParseIP("192.168.3.1")) {
+		t.Error("192.168.3.1 is the gateway")
+	}
+	for _, ip := range []string{"192.168.3.42", "192.168.3.254"} {
+		if IsGateway(net.ParseIP(ip)) {
+			t.Errorf("%s is not a gateway", ip)
+		}
+	}
+	RoutePath = filepath.Join(t.TempDir(), "missing")
+	if IsGateway(net.ParseIP("192.168.3.1")) {
+		t.Error("unreadable table must not match")
+	}
+}
