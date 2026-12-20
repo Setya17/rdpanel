@@ -18,9 +18,13 @@ func TestHeartbeatLearnsWOL(t *testing.T) {
 	if err := os.WriteFile(arp, []byte(table), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	old := wol.ARPPath
-	wol.ARPPath = arp
-	t.Cleanup(func() { wol.ARPPath = old })
+	route := filepath.Join(t.TempDir(), "route")
+	if err := os.WriteFile(route, []byte("Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	oldARP, oldRoute := wol.ARPPath, wol.RoutePath
+	wol.ARPPath, wol.RoutePath = arp, route
+	t.Cleanup(func() { wol.ARPPath, wol.RoutePath = oldARP, oldRoute })
 
 	e := newEnv(t)
 	ctx := context.Background()
@@ -49,8 +53,22 @@ func TestHeartbeatLearnsWOL(t *testing.T) {
 	if m := mac(); m != "" {
 		t.Fatalf("learned outside the LAN: %q", m)
 	}
-	// On and inside the LAN.
+	// On and inside the LAN, but the address is the default gateway
+	// (hairpin NAT): the ARP entry would be the router's.
 	_ = e.st.Settings.Set(ctx, runtimecfg.KeyWOLNetworks, "192.0.2.0/24", nil)
+	gw := "Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\n" +
+		"eth0\t00000000\t0A0200C0\t0003\t0\t0\t0\t00000000\t0\t0\t0\n" // 192.0.2.10
+	if err := os.WriteFile(route, []byte(gw), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	beat()
+	if m := mac(); m != "" {
+		t.Fatalf("learned from the gateway: %q", m)
+	}
+	// On and inside the LAN.
+	if err := os.WriteFile(route, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
 	beat()
 	got, _ := e.st.Devices.Get(ctx, d.ID)
 	if got.WOLMAC != "aa:bb:cc:dd:ee:f0" || got.WOLIP != "192.0.2.10" || got.WOLSeenAt == nil {

@@ -11,11 +11,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -26,6 +28,9 @@ const Port = 9
 
 // ARPPath is the Linux neighbour table read by LookupMAC.
 var ARPPath = "/proc/net/arp"
+
+// RoutePath is the Linux IPv4 routing table read by IsGateway.
+var RoutePath = "/proc/net/route"
 
 // ErrNotFound is returned by LookupMAC when the table has no complete entry.
 var ErrNotFound = errors.New("wol: no ARP entry")
@@ -151,6 +156,66 @@ func LookupMAC(ip string) (net.HardwareAddr, error) {
 		return mac, nil
 	}
 	return nil, ErrNotFound
+}
+
+// ParseRoutes reads a /proc/net/route table and returns the gateways of its
+// default routes (destination and mask 0.0.0.0, flags RTF_UP|RTF_GATEWAY).
+func ParseRoutes(r io.Reader) []net.IP {
+	var out []net.IP
+	sc := bufio.NewScanner(r)
+	first := true
+	for sc.Scan() {
+		if first { // header
+			first = false
+			continue
+		}
+		f := strings.Fields(sc.Text())
+		// Iface, Destination, Gateway, Flags, RefCnt, Use, Metric, Mask, ...
+		if len(f) < 8 || f[1] != "00000000" || f[7] != "00000000" {
+			continue
+		}
+		flags, err := strconv.ParseUint(f[3], 16, 16)
+		if err != nil || flags&0x3 != 0x3 {
+			continue
+		}
+		if gw := parseRouteAddr(f[2]); gw != nil {
+			out = append(out, gw)
+		}
+	}
+	return out
+}
+
+// parseRouteAddr decodes an address of /proc/net/route: the kernel prints the
+// network-order bytes as one hex number in host byte order.
+func parseRouteAddr(s string) net.IP {
+	if len(s) != 8 {
+		return nil
+	}
+	v, err := strconv.ParseUint(s, 16, 32)
+	if err != nil {
+		return nil
+	}
+	ip := make(net.IP, 4)
+	binary.NativeEndian.PutUint32(ip, uint32(v))
+	return ip
+}
+
+// IsGateway reports whether ip is the gateway of one of the host's default
+// routes. A request from that address was forwarded by the router itself
+// (hairpin NAT), so the ARP entry for it is the router's, not the client's.
+// It returns false when the routing table cannot be read.
+func IsGateway(ip net.IP) bool {
+	f, err := os.Open(RoutePath)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	for _, gw := range ParseRoutes(f) {
+		if gw.Equal(ip) {
+			return true
+		}
+	}
+	return false
 }
 
 // Send sends one magic packet for mac to the broadcast address bcast on Port.

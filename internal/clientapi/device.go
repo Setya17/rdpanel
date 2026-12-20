@@ -329,6 +329,8 @@ func (h *handler) sysinfoVer(w http.ResponseWriter, _ *http.Request) {
 // learnWOL records the MAC address of a device that beats from a LAN address
 // while Wake-on-LAN is on. The host's ARP table has it: answering the
 // heartbeat needed it. Called at most once per heartbeatWriteInterval.
+// Heartbeats from the default gateway are skipped: behind hairpin NAT every
+// client shows up with the router's address and the router's MAC.
 func (h *handler) learnWOL(ctx context.Context, d *store.Device, ip string) {
 	if h.Config == nil {
 		return
@@ -339,6 +341,10 @@ func (h *handler) learnWOL(ctx context.Context, d *store.Device, ip string) {
 	}
 	addr := net.ParseIP(ip)
 	if addr == nil || rt.WOLNetworks(ctx).Find(addr) == nil {
+		return
+	}
+	if wol.IsGateway(addr) {
+		h.log.DebugContext(ctx, "heartbeat: wol skipped, client address is the default gateway (hairpin NAT)", slog.String("ip", addr.String()))
 		return
 	}
 	mac, err := wol.LookupMAC(addr.String())
