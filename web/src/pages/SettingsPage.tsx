@@ -37,7 +37,7 @@ import { KIT_ACCENTS, KIT_PALETTES, type BrandTheme } from "@/lib/brand-theme";
 import { startOnboarding } from "@/lib/onboarding";
 import { displayName, useMe } from "@/lib/session";
 import { cn } from "@/lib/utils";
-import { isHostPort } from "@/lib/validate";
+import { isHostPort, isIPv4Cidr } from "@/lib/validate";
 import { EmailSettingsCard } from "@/pages/EmailSettingsCard";
 import { LDAPSettingsCard } from "@/pages/LDAPSettingsCard";
 
@@ -129,6 +129,11 @@ export const settingsSchema = z.object({
   personal_share_api_tokens: z.boolean(),
   access_window_default_minutes: int(1, 1440),
   access_window_max_minutes: int(1, 1440),
+  wol_enabled: z.boolean(),
+  wol_networks: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || v.split(/[\s,;]+/).filter(Boolean).every(isIPv4Cidr), "settings.wol.networksInvalid"),
   metrics_per_device: z.boolean(),
   log_level: z.enum(["debug", "info", "warn", "error"]),
   webhook_url: webhookUrl,
@@ -201,6 +206,8 @@ function toValues(s: PanelSettings): SettingsValues {
     personal_share_api_tokens: s.agents.personal_share_api_tokens,
     access_window_default_minutes: String(s.agents.access_window_default_minutes),
     access_window_max_minutes: String(s.agents.access_window_max_minutes),
+    wol_enabled: s.wol.enabled,
+    wol_networks: s.wol.networks,
     metrics_per_device: s.monitoring.metrics_per_device,
     log_level: s.logging.level,
     webhook_url: s.webhook.url,
@@ -252,6 +259,7 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
       access_window_default_minutes: Number(v.access_window_default_minutes),
       access_window_max_minutes: Number(v.access_window_max_minutes),
     },
+    wol: { enabled: v.wol_enabled, networks: v.wol_networks.trim() },
     monitoring: { metrics_per_device: v.metrics_per_device },
     logging: { level: v.log_level },
     // The secret is write-only: sent only when typed in or removed.
@@ -930,6 +938,37 @@ export function SettingsPage() {
                   />
                 }
               />
+            </Section>
+            <Section title={t("settings.wol.title")} description={t("settings.wol.hint")}>
+              <SwitchRow
+                id="s-wol_enabled"
+                label={t("settings.wol.enabled")}
+                hint={t("settings.wol.enabledHint")}
+                control={
+                  <Controller
+                    control={form.control}
+                    name="wol_enabled"
+                    render={({ field }) => <Switch id="s-wol_enabled" checked={field.value} onCheckedChange={field.onChange} />}
+                  />
+                }
+              />
+              <Field
+                label={t("settings.wol.networks")}
+                htmlFor="s-wol_networks"
+                error={err("wol_networks")}
+                hint={
+                  q.data?.wol.auto_networks
+                    ? t("settings.wol.networksHint", { value: q.data.wol.auto_networks })
+                    : t("settings.wol.networksHintNone")
+                }
+              >
+                <Input
+                  id="s-wol_networks"
+                  className="max-w-80 font-mono"
+                  placeholder={q.data?.wol.auto_networks || "192.168.1.0/24"}
+                  {...form.register("wol_networks")}
+                />
+              </Field>
             </Section>
           </div>
         </TabsContent>

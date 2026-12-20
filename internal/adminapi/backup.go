@@ -41,6 +41,8 @@ var safeBackupSettings = map[string]bool{
 	runtimecfg.KeyPersonalShareAPITokens:  true,
 	runtimecfg.KeyAgentWindowDefault:      true,
 	runtimecfg.KeyAgentWindowMax:          true,
+	runtimecfg.KeyWOLEnabled:              true,
+	runtimecfg.KeyWOLNetworks:             true,
 	SettingShareLinksEnabled:              true,
 	SettingSharePageTitle:                 true,
 	SettingShareDescription:               true,

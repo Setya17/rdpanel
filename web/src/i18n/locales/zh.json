@@ -430,7 +430,21 @@
     "rdcli": "rdcli",
     "rdcliInventory": "复制 rdcli inventory",
     "rdcliShell": "复制 rdcli shell",
-    "rdcliCopied": "已复制 rdcli 命令"
+    "rdcliCopied": "已复制 rdcli 命令",
+    "wol": {
+      "wake": "唤醒",
+      "wakeHint": "向此设备发送 Wake-on-LAN 魔术包",
+      "sent": "已发送 Wake-on-LAN 数据包",
+      "sentCount_other": "已向 {{count}} 台设备发送 Wake-on-LAN 数据包，跳过 {{skipped}} 台",
+      "mac": "MAC 地址",
+      "lanIp": "局域网 IP",
+      "reason": {
+        "disabled": "Wake-on-LAN 已关闭",
+        "online": "设备在线",
+        "no_mac": "尚无已知 MAC 地址（设备未从局域网上报）",
+        "not_lan": "设备上次从局域网外上报"
+      }
+    }
   },
   "users": {
     "description": "账户、角色、2FA 和会话。",
@@ -1355,6 +1369,16 @@
       "email": "用于验证码和密码重置的发件 SMTP 服务器。",
       "retention": "连接、文件传输、告警与管理员日志的自动清理周期。",
       "backup": "导出或恢复面板配置、用户、设备与地址簿。"
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "从面板唤醒离线设备。MAC 地址从来自局域网的心跳中学习。",
+      "enabled": "已启用",
+      "enabledHint": "面板从主机的 ARP 表读取从局域网上报的设备的 MAC 地址。管理员可唤醒任何设备，用户可唤醒自己的设备。",
+      "networks": "局域网网络",
+      "networksHint": "IPv4 CIDR，逗号分隔。留空：{{value}}",
+      "networksHintNone": "IPv4 CIDR，逗号分隔，例如 192.168.1.0/24。无默认值（未设置 MASK）。",
+      "networksInvalid": "请输入 IPv4 网络，例如 192.168.1.0/24，以逗号分隔"
     }
   },
   "security": {

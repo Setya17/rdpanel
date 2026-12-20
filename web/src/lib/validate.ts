@@ -49,6 +49,13 @@ export function isCIDR(s: string): boolean {
   return v4 ? n <= 32 : n <= 128;
 }
 
+/** An IPv4 network: `a.b.c.d/n`, or a bare address (a /32). */
+export function isIPv4Cidr(s: string): boolean {
+  const [ip = "", bits, extra] = s.trim().split("/");
+  if (extra !== undefined || !isIPv4(ip)) return false;
+  return bits === undefined || (/^\d{1,2}$/.test(bits) && Number(bits) <= 32);
+}
+
 /** `host[:port]` without spaces or commas (hbbs relay-servers entry). */
 export function isHostPort(s: string): boolean {
   const v = s.trim();

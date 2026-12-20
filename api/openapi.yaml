@@ -1664,7 +1664,8 @@ paths:
       summary: Bulk action on devices (admin).
       description: |
         `assign_owner` (owner_user_id, null = unassign), `assign_group` (device_group_id, null = none),
-        `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid).
+        `kick` (heartbeat `disconnect`), `delete` (also revokes client tokens bound to the device uuid),
+        `wake` (Wake-on-LAN magic packets, 50 ms apart; devices that cannot be woken now are skipped).
       parameters:
         - $ref: "#/components/parameters/CsrfHeader"
       requestBody:
@@ -1741,6 +1742,26 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /devices/{device_id}/wake:
+    post:
+      tags: [devices]
+      operationId: wakeDevice
+      summary: Send a Wake-on-LAN magic packet to an offline device on the LAN (admin, or the device owner).
+      description: |
+        The packet goes to the directed broadcast address of the LAN network (settings wol.networks)
+        that holds the device's learned address, UDP port 9. The MAC address is learned from the
+        panel host's ARP table while the device sends heartbeats from a LAN address. Audited as
+        device.wake. 409 codes: wol_disabled, wol_online, wol_no_mac, wol_not_lan.
+      parameters:
+        - $ref: "#/components/parameters/DeviceId"
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "202": { description: Sent. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "502": { description: The packet could not be sent (wol_send_failed). }
 
   /users:
     get:
@@ -6192,8 +6213,9 @@ components:
       allOf:
         - $ref: "#/components/schemas/Device"
         - type: object
-          required: [recent_connections, address_books]
+          required: [recent_connections, address_books, wol]
           properties:
+            wol: { $ref: "#/components/schemas/DeviceWOL" }
             recent_connections:
               type: array
               description: Last 10 connections to this device.
@@ -6202,6 +6224,19 @@ components:
               type: array
               description: Books (visible to the caller) containing this id.
               items: { $ref: "#/components/schemas/GroupRef" }
+    DeviceWOL:
+      type: object
+      required: [mac, ip, seen_at, wakeable, reason]
+      description: Wake-on-LAN state of a device.
+      properties:
+        mac: { type: [string, "null"], description: MAC address learned from the panel host's ARP table. }
+        ip: { type: [string, "null"], description: LAN address the MAC address was learned for. }
+        seen_at: { type: [string, "null"], format: date-time }
+        wakeable: { type: boolean, description: A wake request would send a packet now. }
+        reason:
+          type: [string, "null"]
+          enum: [disabled, online, no_mac, not_lan, null]
+          description: Why the device cannot be woken now (null when wakeable).
     DeviceUpdate:
       type: object
       additionalProperties: false
@@ -6216,7 +6251,7 @@ components:
       required: [action, device_ids]
       additionalProperties: false
       properties:
-        action: { type: string, enum: [assign_owner, assign_group, assign_strategy, kick, delete] }
+        action: { type: string, enum: [assign_owner, assign_group, assign_strategy, kick, delete, wake], description: "wake skips devices that cannot be woken now (DeviceWOL.reason)." }
         device_ids: { type: array, minItems: 1, maxItems: 1000, items: { type: integer, format: int64 } }
         owner_user_id: { type: [integer, "null"], format: int64 }
         device_group_id: { type: [integer, "null"], format: int64 }
@@ -7391,7 +7426,7 @@ components:
 
     PanelSettings:
       type: object
-      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, client_servers, webhook, telegram, monitoring, clients, agents, logging, auth, retention, rate_limits, trusted_proxies]
+      required: [public_url, admin_url, branding, share_links, install, mcp, api_docs, update_check, web_client, client_downloads, client_servers, webhook, telegram, monitoring, clients, agents, wol, logging, auth, retention, rate_limits, trusted_proxies]
       properties:
         public_url:
           type: string
@@ -7503,6 +7538,13 @@ components:
             personal_share_api_tokens: { type: boolean, description: "Let a write API token of a personal address book's owner share that book (read-only) without the password, 2FA or passkey confirmation, so an agent with the owner's token can do it (default off). Audited as confirmed_with api_token." }
             access_window_default_minutes: { type: integer, minimum: 1, maximum: 1440, description: "Access window length for an approval that asks for none (default 15). Not above access_window_max_minutes." }
             access_window_max_minutes: { type: integer, minimum: 1, maximum: 1440, description: "Longest access window an approval may ask for with window_seconds (default 60)." }
+        wol:
+          type: object
+          required: [enabled, networks, auto_networks]
+          properties:
+            enabled: { type: boolean, description: "Wake-on-LAN: learn MAC addresses of LAN devices and allow waking them (default off)." }
+            networks: { type: string, description: "IPv4 networks (CIDRs, comma separated) treated as the LAN; empty = auto_networks." }
+            auto_networks: { type: string, description: "Read-only: RDPANEL_WOL_NETWORKS, else MASK (the LAN given to hbbs)." }
         logging:
           type: object
           required: [level]
@@ -7633,6 +7675,12 @@ components:
             personal_share_api_tokens: { type: boolean }
             access_window_default_minutes: { type: integer, minimum: 1, maximum: 1440 }
             access_window_max_minutes: { type: integer, minimum: 1, maximum: 1440 }
+        wol:
+          type: object
+          additionalProperties: false
+          properties:
+            enabled: { type: boolean }
+            networks: { type: string }
         logging:
           type: object
           additionalProperties: false

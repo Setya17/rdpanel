@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, RowSelectionState } from "@tanstack/react-table";
-import { BookPlus, Copy, Download, FolderInput, MoreHorizontal, Power, ShieldCheck, Terminal, Trash2, UserPlus, X } from "lucide-react";
+import { BookPlus, Copy, Download, FolderInput, MoreHorizontal, Power, ShieldCheck, Sunrise, Terminal, Trash2, UserPlus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { deviceKeys, devicesApi, type Device, type DeviceListQuery } from "@/api
 import { ConfirmDialog, CopyButton, EmptyState, Mono, OnlineDot, PageHeader, RefreshControl, RelativeTime, useAutoRefresh, useToastError } from "@/components";
 import { DataTable, FilterSelect, SearchInput, type ColumnMeta } from "@/components/data-table";
 import { AsyncCombobox } from "@/components/pickers";
+import { settingsApi } from "@/api/system";
 import { groupsApi, lookupApi } from "@/api/users";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,6 +95,18 @@ function DevicesView({ my }: { my: boolean }) {
       setConfirm(null);
       setSelection({});
       void qc.invalidateQueries({ queryKey: deviceKeys.all });
+    },
+    onError: toastError,
+  });
+
+  // Bulk wake is offered while Wake-on-LAN is on (admins read the settings).
+  const settings = useQuery({ queryKey: ["settings"], queryFn: settingsApi.get, enabled: admin });
+  const wolOn = admin && !!settings.data?.wol.enabled;
+  const bulkWake = useMutation({
+    mutationFn: () => devicesApi.bulk({ action: "wake", device_ids: selectedIds }),
+    onSuccess: (res) => {
+      toast.success(t("devices.wol.sentCount", { count: res.affected, skipped: res.skipped ?? 0 }));
+      setSelection({});
     },
     onError: toastError,
   });
@@ -389,6 +402,12 @@ function DevicesView({ my }: { my: boolean }) {
                   <ShieldCheck />
                   {t("devices.assignStrategy")}
                 </Button>
+                {wolOn && (
+                  <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
+                    <Sunrise />
+                    {t("devices.wol.wake")}
+                  </Button>
+                )}
               </>
             )}
             <Button size="sm" variant="outline" onClick={() => setBulk("book")}>

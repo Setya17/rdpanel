@@ -93,6 +93,25 @@ func TestDevices(t *testing.T) {
 		t.Fatal("interval elapsed must write")
 	}
 
+	// Wake-on-LAN observation.
+	if err := s.Devices.SetWOL(ctx, d.ID, "aa:bb:cc:dd:ee:f0", "192.168.3.42", time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Devices.Get(ctx, d.ID)
+	if got.WOLMAC != "aa:bb:cc:dd:ee:f0" || got.WOLIP != "192.168.3.42" || got.WOLSeenAt == nil || !got.WOLSeenAt.Equal(clk.now()) {
+		t.Fatalf("wol: %+v", got)
+	}
+	first := *got.WOLSeenAt
+	clk.advance(10 * time.Second)
+	_ = s.Devices.SetWOL(ctx, d.ID, "aa:bb:cc:dd:ee:f0", "192.168.3.42", time.Minute)
+	if got, _ = s.Devices.Get(ctx, d.ID); !got.WOLSeenAt.Equal(first) {
+		t.Fatal("unchanged observation rewritten within the interval")
+	}
+	_ = s.Devices.SetWOL(ctx, d.ID, "aa:bb:cc:dd:ee:f1", "192.168.3.42", time.Minute)
+	if got, _ = s.Devices.Get(ctx, d.ID); got.WOLMAC != "aa:bb:cc:dd:ee:f1" {
+		t.Fatalf("changed mac not written: %+v", got)
+	}
+
 	// Owner binding.
 	other := &User{Username: "other"}
 	_ = s.Users.Create(ctx, other)

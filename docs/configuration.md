@@ -83,6 +83,7 @@ See [deploy.md → Passkeys](deploy.md#passkeys) for how the RP id and origins a
 | `RDPANEL_HBBS_RELAY_PUBLIC_HOST` (`hbbs.relay_public_host`) | first entry of `RELAY` | public `host[:port]` of the co-located hbbr; seeds the local relay of Server → Relays ([relay agents](relay-agents.md)) |
 | `RDPANEL_CLIENT_ID_SERVER` (`hbbs.client_id_server`) | host of `RDPANEL_PUBLIC_URL` | ID server (`host[:port]`) handed to RustDesk clients in the config string, QR code, installers and share links, when hbbs has another name than the panel. Display only: the panel still talks to hbbs on `RDPANEL_HBBS_ID_SERVER`. Default only: **Settings → General → Addresses for clients** overrides it |
 | `RDPANEL_CLIENT_RELAY_SERVER` (`hbbs.client_relay_server`) | `RDPANEL_HBBS_RELAY_PUBLIC_HOST`, else the client ID server's host | relay (`host[:port]`) handed to RustDesk clients. Display only: unlike `RDPANEL_HBBS_RELAY_PUBLIC_HOST` it leaves Server → Relays alone. Default only, like the ID server |
+| `RDPANEL_WOL_NETWORKS` (`hbbs.wol_networks`) | `MASK` | IPv4 networks (CIDRs, comma separated) treated as the LAN for [Wake-on-LAN](#wake-on-lan). Default only: **Settings → General → Wake-on-LAN** overrides it |
 | `RDPANEL_HBBS_PUBLIC_KEY_FILE` (`hbbs.public_key_file`) | `<data>/id_ed25519.pub` | hbbs public key served to clients |
 | `RDPANEL_HBBS_ENABLED` (`hbbs.enabled`) | `true` | presence poller + hbbs/hbbr reconciler workers |
 | `RDPANEL_HBBS_WEB_PROXY` (`hbbs.web_proxy`) | `true` | serve `/ws/id` and `/ws/relay` and proxy the web client's WebSockets to the hbbs/hbbr WebSocket listeners below |
@@ -146,6 +147,24 @@ not at all). Feature overview: [deploy.md → E-mail](deploy.md#e-mail-verificat
 | `RDPANEL_SMTP_USERNAME`, `RDPANEL_SMTP_PASSWORD` (`smtp.username`, `smtp.password`) | empty | AUTH PLAIN or LOGIN; `RDPANEL_SMTP_PASSWORD_FILE` (`smtp.password_file`) reads the password from a file |
 | `RDPANEL_SMTP_FROM` (`smtp.from`) | — | sender, e.g. `RD Panel <panel@example.com>` (required with a host) |
 | `RDPANEL_SMTP_INSECURE_SKIP_VERIFY` (`smtp.insecure_skip_verify`) | `false` | accept any TLS certificate (self-signed relays only) |
+
+## Wake-on-LAN
+
+Off by default; turn it on in **Settings → General → Wake-on-LAN**. While it is on, the panel learns
+the MAC address of every device that sends heartbeats from a LAN address: the panel runs in the host
+network next to hbbs, so the host's ARP table (`/proc/net/arp`) holds the address it just answered.
+The LAN is `RDPANEL_WOL_NETWORKS`, by default `MASK` (the LAN hbbs is given in the image), and the
+setting overrides both.
+
+An offline device with a learned MAC address and a LAN address can then be woken from its drawer
+(admins: any device; users: their own) or, by admins, from the bulk bar of the device list. The
+magic packet goes to the directed broadcast of that LAN network (for `192.168.3.0/24`:
+`192.168.3.255`), UDP port 9; bulk wakes are spaced 50 ms apart. Every wake is audited
+(`device.wake`, `device.bulk_wake`).
+
+Limits: one layer 2 network per LAN entry (the panel host must be in it, or the router must forward
+directed broadcasts), IPv4 only, and the device must have Wake-on-LAN enabled in its firmware and
+network adapter. A device never seen online from the LAN has no MAC address yet.
 
 ## Webhooks
 

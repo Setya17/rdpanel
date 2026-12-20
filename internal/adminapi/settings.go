@@ -192,6 +192,14 @@ type monitoringSettings struct {
 	MetricsPerDevice bool `json:"metrics_per_device"`
 }
 
+// wolSettings is PanelSettings.wol: Networks is the panel override ("" =
+// AutoNetworks, from RDPANEL_WOL_NETWORKS or MASK).
+type wolSettings struct {
+	Enabled      bool   `json:"enabled"`
+	Networks     string `json:"networks"`
+	AutoNetworks string `json:"auto_networks"`
+}
+
 type agentsSettings struct {
 	AccessWindowsEnforce   bool `json:"access_windows_enforce"`
 	PersonalShareAPITokens bool `json:"personal_share_api_tokens"`
@@ -262,6 +270,7 @@ type panelSettingsDTO struct {
 	Monitoring     monitoringSettings      `json:"monitoring"`
 	Clients        clientsSettings         `json:"clients"`
 	Agents         agentsSettings          `json:"agents"`
+	WOL            wolSettings             `json:"wol"`
 	Logging        loggingSettings         `json:"logging"`
 	Auth           authSettings            `json:"auth"`
 	Retention      retentionSettings       `json:"retention"`
@@ -372,6 +381,8 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
 	s.Agents.PersonalShareAPITokens = rt.PersonalShareAPITokens(ctx)
 	s.Agents.WindowDefaultMinutes, s.Agents.WindowMaxMinutes = rt.AgentWindowMinutes(ctx)
+	s.WOL = wolSettings{Enabled: rt.WOLEnabled(ctx), Networks: rt.WOLNetworksSetting(ctx),
+		AutoNetworks: rt.Config().HBBS.WOLNetworks}
 	s.Logging.Level = rt.LogLevel(ctx)
 	s.Install.PublicScript, e = store.GetOr(ctx, st, SettingInstallPublicScript, false)
 	errs(e)
@@ -476,6 +487,10 @@ type panelSettingsPatch struct {
 		WindowDefaultMinutes   *int  `json:"access_window_default_minutes"`
 		WindowMaxMinutes       *int  `json:"access_window_max_minutes"`
 	} `json:"agents"`
+	WOL *struct {
+		Enabled  *bool   `json:"enabled"`
+		Networks *string `json:"networks"`
+	} `json:"wol"`
 	Logging *struct {
 		Level *string `json:"level"`
 	} `json:"logging"`
@@ -740,6 +755,16 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 	}
 	if p := in.Agents; p != nil && p.PersonalShareAPITokens != nil {
 		set[runtimecfg.KeyPersonalShareAPITokens] = *p.PersonalShareAPITokens
+	}
+	if p := in.WOL; p != nil && p.Enabled != nil {
+		set[runtimecfg.KeyWOLEnabled] = *p.Enabled
+	}
+	if p := in.WOL; p != nil && p.Networks != nil {
+		v := strings.Join(strings.Fields(strings.ReplaceAll(*p.Networks, ",", " ")), ", ")
+		if !runtimecfg.ValidWOLNetworks(v) {
+			f["wol.networks"] = "must be empty (automatic) or IPv4 networks such as 192.168.1.0/24, comma separated"
+		}
+		set[runtimecfg.KeyWOLNetworks] = v
 	}
 	if p := in.Agents; p != nil && (p.WindowDefaultMinutes != nil || p.WindowMaxMinutes != nil) {
 		def, mx := a.d.rt().AgentWindowMinutes(ctx)
