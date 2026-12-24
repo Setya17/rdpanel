@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/runtimecfg"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/wol"
 )
 
 // Plain-text sysinfo answers, compared byte-for-byte by the client.
@@ -23,6 +26,9 @@ const (
 // heartbeatWriteInterval throttles heartbeat writes (clients beat every 3 s
 // while controlled, 15 s by default when idle, configurable since 1.5.4).
 const heartbeatWriteInterval = 30 * time.Second
+
+// wolWriteInterval throttles rewriting an unchanged Wake-on-LAN observation.
+const wolWriteInterval = 10 * time.Minute
 
 const maxUUIDLen = 256
 
@@ -78,8 +84,11 @@ func (h *handler) heartbeat(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, resp)
 		return
 	}
-	if _, err := h.st.Devices.TouchHeartbeat(ctx, d.ID, httpx.ClientIPString(r), heartbeatWriteInterval); err != nil {
+	ip := httpx.ClientIPString(r)
+	if wrote, err := h.st.Devices.TouchHeartbeat(ctx, d.ID, ip, heartbeatWriteInterval); err != nil {
 		h.log.WarnContext(ctx, "heartbeat: touch", slog.Any("err", err))
+	} else if wrote {
+		h.learnWOL(ctx, d, ip)
 	}
 	if d.UUID == "" || d.SysinfoPending() {
 		resp.Sysinfo = &yes
@@ -315,6 +324,39 @@ func (h *handler) applyABPresetFromSysinfo(ctx context.Context, tx *store.Store,
 // version string; it changes on restart so clients re-upload sysinfo.
 func (h *handler) sysinfoVer(w http.ResponseWriter, _ *http.Request) {
 	writeText(w, http.StatusOK, fmt.Sprintf("%s\n%d", buildinfo.Version, h.startedAt.Unix()))
+}
+
+// learnWOL records the MAC address of a device that beats from a LAN address
+// while Wake-on-LAN is on. The host's ARP table has it: answering the
+// heartbeat needed it. Called at most once per heartbeatWriteInterval.
+// Heartbeats from the default gateway are skipped: behind hairpin NAT every
+// client shows up with the router's address and the router's MAC.
+func (h *handler) learnWOL(ctx context.Context, d *store.Device, ip string) {
+	if h.Config == nil {
+		return
+	}
+	rt := runtimecfg.New(h.st.Settings, h.Config, nil)
+	if !rt.WOLEnabled(ctx) {
+		return
+	}
+	addr := net.ParseIP(ip)
+	if addr == nil || rt.WOLNetworks(ctx).Find(addr) == nil {
+		return
+	}
+	if wol.IsGateway(addr) {
+		h.log.DebugContext(ctx, "heartbeat: wol skipped, client address is the default gateway (hairpin NAT)", slog.String("ip", addr.String()))
+		return
+	}
+	mac, err := wol.LookupMAC(addr.String())
+	if err != nil {
+		if !errors.Is(err, wol.ErrNotFound) && !errors.Is(err, fs.ErrNotExist) {
+			h.log.DebugContext(ctx, "heartbeat: arp lookup", slog.String("ip", addr.String()), slog.Any("err", err))
+		}
+		return
+	}
+	if err := h.st.Devices.SetWOL(ctx, d.ID, mac.String(), addr.String(), wolWriteInterval); err != nil {
+		h.log.WarnContext(ctx, "heartbeat: store wol", slog.Any("err", err))
+	}
 }
 
 // sysinfoPresets reports whether preset-* fields of a sysinfo apply: the

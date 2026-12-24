@@ -443,7 +443,22 @@
     "rdcli": "rdcli",
     "rdcliInventory": "rdcli inventory parancs másolása",
     "rdcliShell": "rdcli shell parancs másolása",
-    "rdcliCopied": "rdcli parancs másolva"
+    "rdcliCopied": "rdcli parancs másolva",
+    "wol": {
+      "wake": "Ébresztés",
+      "wakeHint": "Wake-on-LAN magic packet küldése az eszköznek",
+      "sent": "Wake-on-LAN csomag elküldve",
+      "sentCount_one": "Wake-on-LAN csomag elküldve {{count}} eszköznek, {{skipped}} kihagyva",
+      "sentCount_other": "Wake-on-LAN csomag elküldve {{count}} eszköznek, {{skipped}} kihagyva",
+      "mac": "MAC-cím",
+      "lanIp": "LAN-IP",
+      "reason": {
+        "disabled": "A Wake-on-LAN ki van kapcsolva",
+        "online": "Az eszköz online",
+        "no_mac": "Még nincs ismert MAC-cím (az eszköz nem jelentkezett a LAN-ról)",
+        "not_lan": "Az eszköz utoljára a LAN-on kívülről jelentkezett"
+      }
+    }
   },
   "users": {
     "description": "Fiókok, szerepkörök, 2FA és munkamenetek.",
@@ -1382,6 +1397,16 @@
       "email": "A kimenő SMTP-szerver az ellenőrző kódokhoz és a jelszó-visszaállításhoz.",
       "retention": "A kapcsolat-, átvitel-, riasztás- és admin-naplók automatikus törlési ideje.",
       "backup": "A panel beállításainak, felhasználóinak, eszközeinek és címjegyzékeinek exportálása vagy visszaállítása."
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "Az offline eszközök ébresztése a panelről. A MAC-címeket a panel a LAN-ról érkező heartbeatekből tanulja meg.",
+      "enabled": "Engedélyezve",
+      "enabledHint": "A LAN-ról jelentkező eszközök MAC-címét a panel a gazdagép ARP-táblájából olvassa ki. Az adminok bármelyik eszközt, a felhasználók a sajátjukat ébreszthetik.",
+      "networks": "LAN-hálózatok",
+      "networksHint": "IPv4 CIDR-ek vesszővel elválasztva. Üresen: {{value}}",
+      "networksHintNone": "IPv4 CIDR-ek vesszővel elválasztva, pl. 192.168.1.0/24. Nincs alapérték (a MASK nincs beállítva).",
+      "networksInvalid": "IPv4 hálózatokat adj meg, pl. 192.168.1.0/24, vesszővel elválasztva"
     }
   },
   "security": {

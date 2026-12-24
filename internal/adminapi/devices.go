@@ -54,6 +54,7 @@ type deviceDetailDTO struct {
 	deviceDTO
 	RecentConnections []deviceConnDTO `json:"recent_connections"`
 	AddressBooks      []groupRefDTO   `json:"address_books"`
+	WOL               deviceWOLDTO    `json:"wol"`
 }
 
 // deviceConnDTO is components.schemas.ConnectionAudit.
@@ -362,6 +363,8 @@ func (a *resources) handleGetDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := deviceDetailDTO{deviceDTO: dtos[0], RecentConnections: []deviceConnDTO{}, AddressBooks: []groupRefDTO{}}
+	enabled, nets := a.wolConfig(ctx)
+	out.WOL, _ = wolStatus(d, out.Online, enabled, nets)
 	conns, err := a.d.Store.ConnectionAudits.List(ctx, store.ClientAuditFilter{DeviceID: d.RustdeskID, Limit: 10})
 	if err != nil {
 		a.fail500(w, r, "get device", err)

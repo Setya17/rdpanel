@@ -2,6 +2,7 @@ import { api, type QueryOf, type Schemas } from "@/api/client";
 
 export type Device = Schemas["Device"];
 export type DeviceDetail = Schemas["DeviceDetail"];
+export type DeviceWOL = Schemas["DeviceWOL"];
 export type DevicePage = Schemas["DevicePage"];
 export type DeviceListQuery = QueryOf<"listDevices">;
 export type DeviceExportQuery = QueryOf<"exportDevicesCsv">;
@@ -16,6 +17,9 @@ export const devicesApi = {
     api.request<Device>(`/devices/${id}`, { method: "PATCH", body }),
   remove: (id: number) => api.request<void>(`/devices/${id}`, { method: "DELETE" }),
   kick: (id: number) => api.request<void>(`/devices/${id}/kick`, { method: "POST" }),
+  wake: (id: number) => api.request<void>(`/devices/${id}/wake`, { method: "POST" }),
+  wakeMany: (deviceIds: number[]) =>
+    api.request<Schemas["BulkResult"]>("/devices/wake", { method: "POST", body: { device_ids: deviceIds } }),
   bulk: (body: DeviceBulkRequest) =>
     api.request<Schemas["BulkResult"]>("/devices/bulk", { method: "POST", body }),
   exportCsv: (query: DeviceExportQuery) => api.download("/devices/export.csv", query),

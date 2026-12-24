@@ -102,6 +102,8 @@ func registerResources(r chi.Router, c *authCore) {
 		r.Get("/devices/export.csv", a.handleExportDevices)
 		r.Get("/devices/{device_id}", a.handleGetDevice)
 		r.Patch("/devices/{device_id}", a.handleUpdateDevice)
+		r.Post("/devices/{device_id}/wake", a.handleWakeDevice)
+		r.Post("/devices/wake", a.handleWakeDevices)
 	})
 	r.Group(func(r chi.Router) {
 		r.Use(RequireAdmin)

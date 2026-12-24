@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Sunrise } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -9,11 +9,13 @@ import { z } from "zod";
 
 import { addressBooksApi, type AddressBook, type Entry } from "@/api/addressBooks";
 import { ApiError } from "@/api/client";
+import { devicesApi } from "@/api/devices";
 import { BookTagInput, Field, useToastError } from "@/components";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Checkbox, Switch, Textarea } from "@/components/ui/misc";
+import { useMe } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 export const RUSTDESK_ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
@@ -101,6 +103,16 @@ export function EntryDialog({
       if (e instanceof ApiError && e.code === "conflict") form.setError("rustdesk_id", { message: "books.idExists" });
       else toastError(e);
     },
+  });
+
+  // Wake the matching device; the server decides whether the caller may
+  // (admin, or the device owner) and whether it can be woken now.
+  const wolOn = useMe().wol_enabled === true;
+  const deviceId = entry?.device_id ?? null;
+  const wake = useMutation({
+    mutationFn: () => devicesApi.wake(deviceId!),
+    onSuccess: () => toast.success(t("devices.wol.sent")),
+    onError: toastError,
   });
 
   const err = (k: keyof EntryValues) => {
@@ -205,6 +217,19 @@ export function EntryDialog({
             </fieldset>
           )}
           <DialogFooter className="gap-2">
+            {wolOn && deviceId != null && (
+              <Button
+                type="button"
+                variant="outline"
+                className="sm:mr-auto"
+                disabled={!!entry?.online || wake.isPending}
+                title={entry?.online ? t("devices.wol.reason.online") : t("devices.wol.wakeHint")}
+                onClick={() => wake.mutate()}
+              >
+                <Sunrise />
+                {t("devices.wol.wake")}
+              </Button>
+            )}
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               {readOnly ? t("common.close") : t("common.cancel")}
             </Button>

@@ -120,7 +120,13 @@ function listItem(u: db.MockUser): S["UserListItem"] {
   return rest;
 }
 function meBody(u: db.MockUser): S["Me"] {
-  return { user: publicUser(u), csrf_token: "mock-csrf", must_enroll_totp: !!u.totp_required && !u.totp_enabled, can_share_links: canShareMock(u) };
+  return {
+    user: publicUser(u),
+    csrf_token: "mock-csrf",
+    must_enroll_totp: !!u.totp_required && !u.totp_enabled,
+    can_share_links: canShareMock(u),
+    wol_enabled: db.panelSettings.wol.enabled,
+  };
 }
 
 function qs(request: Request) {
@@ -189,6 +195,23 @@ function bookView(b: S["AddressBook"], u: db.MockUser): S["AddressBook"] {
 
 function deviceVisible(d: db.MockDevice, u: db.MockUser) {
   return u.role === "admin" || d.owner_user_id === u.id;
+}
+
+/** DeviceWOL of a mock device; LAN = 192.168.0.0/16 and 10.0.0.0/16 unless overridden. */
+function wolOf(d: db.MockDevice): S["DeviceWOL"] {
+  const w = db.panelSettings.wol;
+  const base = { mac: d.wol_mac ?? null, ip: d.wol_ip ?? null, seen_at: d.wol_seen_at ?? null };
+  const lan = (w.networks || w.auto_networks).split(/[\s,;]+/).filter(Boolean).map((n) => n.split("/")[0]!.split(".").slice(0, 2).join(".") + ".");
+  const reason: S["DeviceWOL"]["reason"] = !w.enabled
+    ? "disabled"
+    : d.online
+      ? "online"
+      : !d.wol_mac
+        ? "no_mac"
+        : !lan.some((p) => d.wol_ip?.startsWith(p))
+          ? "not_lan"
+          : null;
+  return { ...base, wakeable: reason === null, reason };
 }
 
 function filterDevices(params: URLSearchParams, u: db.MockUser) {
@@ -940,6 +963,7 @@ export const handlers = [
       ...d,
       recent_connections: db.connections.filter((c) => c.device_id === d.id).slice(0, 10),
       address_books: inBooks.map((b) => ({ id: b.id, name: b.is_personal ? `${b.name} · ${b.owner.username}` : b.name })),
+      wol: wolOf(d),
     } satisfies S["DeviceDetail"]);
   }),
   http.patch(`${B}/devices/:id`, async ({ params, request }) => {
@@ -974,6 +998,37 @@ export const handlers = [
     db.devices.splice(i, 1);
     db.refreshCounts();
     return noContent();
+  }),
+  http.post(`${B}/devices/wake`, async ({ request }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    if (!db.panelSettings.wol.enabled) return err(409, "wol_disabled", "Wake-on-LAN is turned off");
+    const b = await body<S["DeviceWakeRequest"]>(request);
+    let affected = 0;
+    let skipped = 0;
+    const errors: NonNullable<S["BulkResult"]["errors"]> = [];
+    for (const id of new Set(b.device_ids ?? [])) {
+      const d = db.devices.find((x) => x.id === id);
+      if (!d || !deviceVisible(d, u)) {
+        errors.push({ id, code: "not_found", message: "device not found" });
+      } else if (wolOf(d).wakeable) {
+        affected++;
+      } else {
+        skipped++;
+      }
+    }
+    if (affected > 0) audit(u, "device.bulk_wake", "device", `${affected} devices`);
+    return ok({ affected, skipped, ...(errors.length ? { errors } : {}) });
+  }),
+  http.post(`${B}/devices/:id/wake`, ({ params }) => {
+    const u = requireAuth();
+    if (u instanceof Response) return u;
+    const d = db.devices.find((x) => x.id === Number(params.id));
+    if (!d || !deviceVisible(d, u)) return err(404, "not_found", "device not found");
+    const w = wolOf(d);
+    if (!w.wakeable) return err(409, `wol_${w.reason}`, "the device cannot be woken now");
+    audit(u, "device.wake", "device", d.rustdesk_id, { mac: w.mac });
+    return new HttpResponse(null, { status: 202 });
   }),
   http.post(`${B}/devices/:id/kick`, ({ params }) => {
     const u = requireAdmin();
@@ -1865,6 +1920,7 @@ export const handlers = [
     if (b.monitoring) Object.assign(s.monitoring, b.monitoring);
     if (b.clients) Object.assign(s.clients, b.clients);
     if (b.agents) Object.assign(s.agents, b.agents);
+    if (b.wol) Object.assign(s.wol, b.wol);
     if (b.logging) Object.assign(s.logging, b.logging);
     if (b.webhook) {
       if (b.webhook.url !== undefined) s.webhook.url = b.webhook.url;

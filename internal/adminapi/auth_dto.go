@@ -72,6 +72,9 @@ type meDTO struct {
 	// agents.access_windows_enforce: with user.access_windows, my
 	// connections need an open access window.
 	AccessWindowsEnforced bool `json:"access_windows_enforced"`
+	// WOLEnabled is the panel setting wol.enabled, so the UI shows the wake
+	// actions to users as well.
+	WOLEnabled bool `json:"wol_enabled"`
 }
 
 // sessionDTO is components.schemas.Session.

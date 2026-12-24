@@ -9,15 +9,17 @@ import {
   Pencil,
   Plus,
   Share2,
+  Sunrise,
   Tags,
   Trash2,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import { addressBooksApi, bookKeys, type AddressBook, type Entry, type EntryListQuery } from "@/api/addressBooks";
+import { devicesApi } from "@/api/devices";
 import { ConfirmDialog, CopyButton, EmptyState, ErrorState, Mono, OnlineDot, PageHeader, RelativeTime, TagChip, useToastError } from "@/components";
 import { DataTable, SearchInput, type ColumnMeta } from "@/components/data-table";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +35,7 @@ import { Skeleton } from "@/components/ui/misc";
 import { DEFAULT_TAG_COLOR } from "@/lib/argb";
 import { formatRustdeskId, userLabel } from "@/lib/format";
 import { useDebounced } from "@/lib/hooks";
-import { useIsAdmin } from "@/lib/session";
+import { useIsAdmin, useMe } from "@/lib/session";
 import { deviceName, OsIcon, platformToOsFamily } from "@/pages/devices/DeviceDrawer";
 import { useTableSearch } from "@/lib/use-table";
 import { cn } from "@/lib/utils";
@@ -159,6 +161,26 @@ function BookView({ book, onBack, onDeleted, isAdmin }: { book: AddressBook; onB
   const [entryOpen, setEntryOpen] = useState(false);
   const selectedIds = Object.keys(selection).filter((k) => selection[k]).map(Number);
   const writable = canWrite(book);
+
+  // Bulk wake goes through the matching device rows. The selection can span
+  // pages, so remember the device id of every entry seen so far.
+  const wolOn = useMe().wol_enabled === true;
+  const deviceOf = useRef(new Map<number, number | null>());
+  for (const e of entries.data?.items ?? []) deviceOf.current.set(e.id, e.device_id ?? null);
+  const bulkWake = useMutation({
+    mutationFn: async () => {
+      const ids = [...new Set(selectedIds.map((id) => deviceOf.current.get(id)).filter((d): d is number => d != null))];
+      const noDevice = selectedIds.length - selectedIds.filter((id) => deviceOf.current.get(id) != null).length;
+      if (ids.length === 0) return { affected: 0, skipped: noDevice };
+      const r = await devicesApi.wakeMany(ids);
+      return { affected: r.affected, skipped: (r.skipped ?? 0) + (r.errors?.length ?? 0) + noDevice };
+    },
+    onSuccess: (r) => {
+      toast.success(t("devices.wol.sentCount", { count: r.affected, skipped: r.skipped }));
+      setSelection({});
+    },
+    onError: toastError,
+  });
 
   const delBook = useMutation({
     mutationFn: () => addressBooksApi.remove(book.id),
@@ -429,6 +451,12 @@ function BookView({ book, onBack, onDeleted, isAdmin }: { book: AddressBook; onB
           }
           bulkActions={() => (
             <>
+              {wolOn && (
+                <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
+                  <Sunrise />
+                  {t("devices.wol.wake")}
+                </Button>
+              )}
               <Button size="sm" variant="outline" onClick={() => setDialog("bulkTags")}>
                 <Tags />
                 {t("books.bulkTags")}

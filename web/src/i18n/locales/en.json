@@ -443,7 +443,22 @@
     "rdcli": "rdcli",
     "rdcliInventory": "Copy rdcli inventory",
     "rdcliShell": "Copy rdcli shell",
-    "rdcliCopied": "rdcli command copied"
+    "rdcliCopied": "rdcli command copied",
+    "wol": {
+      "wake": "Wake",
+      "wakeHint": "Send a Wake-on-LAN magic packet to this device",
+      "sent": "Wake-on-LAN packet sent",
+      "sentCount_one": "Wake-on-LAN packet sent to {{count}} device, {{skipped}} skipped",
+      "sentCount_other": "Wake-on-LAN packet sent to {{count}} devices, {{skipped}} skipped",
+      "mac": "MAC address",
+      "lanIp": "LAN IP",
+      "reason": {
+        "disabled": "Wake-on-LAN is turned off",
+        "online": "The device is online",
+        "no_mac": "No MAC address known yet (the device has not reported from the LAN)",
+        "not_lan": "The device last reported from outside the LAN"
+      }
+    }
   },
   "users": {
     "description": "Accounts, roles, 2FA and sessions.",
@@ -1382,6 +1397,16 @@
       "email": "Outgoing SMTP server used for verification codes and password resets.",
       "retention": "Automatic cleanup windows for connection, transfer, alarm, and admin logs.",
       "backup": "Export or restore panel configuration, users, devices, and address books."
+    },
+    "wol": {
+      "title": "Wake-on-LAN",
+      "hint": "Wake offline devices from the panel. MAC addresses are learned from heartbeats that come from the LAN.",
+      "enabled": "Enabled",
+      "enabledHint": "The panel reads the MAC address of devices that report from the LAN from the host's ARP table. Admins can wake any device, users their own.",
+      "networks": "LAN networks",
+      "networksHint": "IPv4 CIDRs, comma separated. Empty: {{value}}",
+      "networksHintNone": "IPv4 CIDRs, comma separated, e.g. 192.168.1.0/24. No default (MASK is not set).",
+      "networksInvalid": "Enter IPv4 networks such as 192.168.1.0/24, comma separated"
     }
   },
   "security": {

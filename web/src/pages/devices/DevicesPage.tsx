@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ColumnDef, RowSelectionState } from "@tanstack/react-table";
-import { BookPlus, Copy, Download, FolderInput, MoreHorizontal, Power, ShieldCheck, Terminal, Trash2, UserPlus, X } from "lucide-react";
+import { BookPlus, Copy, Download, FolderInput, MoreHorizontal, Power, ShieldCheck, Sunrise, Terminal, Trash2, UserPlus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -20,7 +20,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { formatRustdeskId, userLabel } from "@/lib/format";
-import { useIsAdmin } from "@/lib/session";
+import { useIsAdmin, useMe } from "@/lib/session";
 import { useTableSearch } from "@/lib/use-table";
 import { DeviceDrawer, deviceName, OsIcon } from "@/pages/devices/DeviceDrawer";
 import { DeviceBulkDialog } from "@/pages/devices/dialogs";
@@ -94,6 +94,18 @@ function DevicesView({ my }: { my: boolean }) {
       setConfirm(null);
       setSelection({});
       void qc.invalidateQueries({ queryKey: deviceKeys.all });
+    },
+    onError: toastError,
+  });
+
+  // Bulk wake is offered to everyone while Wake-on-LAN is on; the server
+  // wakes only the devices the caller may see (users: their own).
+  const wolOn = useMe().wol_enabled === true;
+  const bulkWake = useMutation({
+    mutationFn: () => devicesApi.wakeMany(selectedIds),
+    onSuccess: (res) => {
+      toast.success(t("devices.wol.sentCount", { count: res.affected, skipped: (res.skipped ?? 0) + (res.errors?.length ?? 0) }));
+      setSelection({});
     },
     onError: toastError,
   });
@@ -375,6 +387,12 @@ function DevicesView({ my }: { my: boolean }) {
         }
         bulkActions={() => (
           <>
+            {wolOn && (
+              <Button size="sm" variant="outline" disabled={bulkWake.isPending} onClick={() => bulkWake.mutate()}>
+                <Sunrise />
+                {t("devices.wol.wake")}
+              </Button>
+            )}
             {admin && (
               <>
                 <Button size="sm" variant="outline" onClick={() => setBulk("owner")}>

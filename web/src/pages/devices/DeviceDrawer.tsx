@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Apple, BookPlus, Cast, FolderOpen, Laptop, Monitor, Plug, Power, Save, Smartphone, SquareTerminal, Terminal, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Apple, BookPlus, Cast, FolderOpen, Laptop, Monitor, Plug, Power, Save, Smartphone, SquareTerminal, Sunrise, Terminal, Trash2 } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
@@ -362,6 +362,13 @@ export function DeviceDrawer({
     },
     onError: toastError,
   });
+  const wake = useMutation({
+    mutationFn: () => devicesApi.wake(deviceId!),
+    onSuccess: () => toast.success(t("devices.wol.sent")),
+    onError: toastError,
+  });
+  // With Wake-on-LAN on, an offline device offers Wake instead of Connect.
+  const wolOn = !!d && d.wol.reason !== "disabled";
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -406,12 +413,13 @@ export function DeviceDrawer({
                   <p className="mt-1 text-xs">{t("devices.notRegisteredHint")}</p>
                 </div>
               )}
-              <div className="grid grid-cols-[1fr_auto_auto] gap-1.5">
+              <div className={wolOn ? "grid grid-cols-[1fr_auto_auto_auto] gap-1.5" : "grid grid-cols-[1fr_auto_auto] gap-1.5"}>
                 {([undefined, "files", "terminal"] as const).map((mode) => (
                   <Button
                     key={mode ?? "desktop"}
                     size="sm"
                     variant={mode ? "outline" : "default"}
+                    disabled={wolOn && !d.online}
                     title={mode ? t(mode === "files" ? "devices.webFiles" : "devices.webTerminal") : undefined}
                     aria-label={mode ? t(mode === "files" ? "devices.webFiles" : "devices.webTerminal") : undefined}
                     onClick={(e) => {
@@ -437,6 +445,18 @@ export function DeviceDrawer({
                     )}
                   </Button>
                 ))}
+                {wolOn && (
+                  <Button
+                    size="sm"
+                    variant={d.wol.wakeable ? "default" : "outline"}
+                    disabled={!d.wol.wakeable || wake.isPending}
+                    title={d.wol.reason ? t(`devices.wol.reason.${d.wol.reason}`) : t("devices.wol.wakeHint")}
+                    onClick={() => wake.mutate()}
+                  >
+                    <Sunrise className="mr-2 h-4 w-4" />
+                    {t("devices.wol.wake")}
+                  </Button>
+                )}
               </div>
               <section>
                 <SectionTitle>{t("devices.settings")}</SectionTitle>
@@ -468,6 +488,24 @@ export function DeviceDrawer({
                     [t("devices.cpu"), d.cpu || "—"],
                     [t("devices.memory"), d.memory || "—"],
                     [t("devices.ip"), d.last_seen_ip ? <Mono key="ip">{d.last_seen_ip}</Mono> : "—"],
+                    ...(wolOn || d.wol.mac
+                      ? ([
+                          [t("devices.wol.mac"), d.wol.mac ? <Mono key="mac">{d.wol.mac}</Mono> : "—"],
+                          [
+                            t("devices.wol.lanIp"),
+                            d.wol.ip ? (
+                              <span key="lan" className="inline-flex flex-wrap items-center gap-x-2">
+                                <Mono>{d.wol.ip}</Mono>
+                                <span className="text-muted-foreground">
+                                  <RelativeTime iso={d.wol.seen_at} />
+                                </span>
+                              </span>
+                            ) : (
+                              "—"
+                            ),
+                          ],
+                        ] satisfies [string, ReactNode][])
+                      : []),
                     [t("devices.owner"), userLabel(d.owner)],
                     [t("devices.group"), d.device_group?.name ?? "—"],
                     [

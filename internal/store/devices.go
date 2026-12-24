@@ -35,6 +35,11 @@ type Device struct {
 	SysinfoRequestedAt *time.Time
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	// Wake-on-LAN: the MAC address the host's ARP table held for WOLIP, the
+	// LAN address of a heartbeat, when it was last read ("" / nil = unknown).
+	WOLMAC    string
+	WOLIP     string
+	WOLSeenAt *time.Time
 
 	// Read-only joins.
 	OwnerUsername   string
@@ -60,7 +65,8 @@ type Devices struct {
 const deviceColumns = `d.id, d.rustdesk_id, d.uuid, d.hostname, d.os, d.cpu, d.memory, d.os_username,
 	d.client_version, d.alias, d.note, d.owner_user_id, d.device_group_id, d.strategy_id, d.pk, d.last_seen_at, d.last_seen_ip,
 	d.last_heartbeat_at, d.sysinfo_at, d.sysinfo_requested_at, d.created_at, d.updated_at,
-	coalesce(u.username, ''), coalesce(g.name, ''), coalesce(st.name, '')`
+	coalesce(u.username, ''), coalesce(g.name, ''), coalesce(st.name, ''),
+	d.wol_mac, d.wol_ip, d.wol_seen_at`
 
 const deviceFrom = ` FROM devices d
 	LEFT JOIN users u ON u.id = d.owner_user_id
@@ -74,10 +80,13 @@ func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 		owner, group, strat     sql.NullInt64
 		seen, hb, sysAt, sysReq sql.NullInt64
 		createdAt, updatedAt    int64
+		wolMAC, wolIP           sql.NullString
+		wolSeen                 sql.NullInt64
 	)
 	err := row.Scan(&d.ID, &d.RustdeskID, &uuid, &d.Hostname, &d.OS, &d.CPU, &d.Memory, &d.OSUsername,
 		&d.ClientVersion, &d.Alias, &d.Note, &owner, &group, &strat, &d.PublicKey, &seen, &ip,
-		&hb, &sysAt, &sysReq, &createdAt, &updatedAt, &d.OwnerUsername, &d.DeviceGroupName, &d.StrategyName)
+		&hb, &sysAt, &sysReq, &createdAt, &updatedAt, &d.OwnerUsername, &d.DeviceGroupName, &d.StrategyName,
+		&wolMAC, &wolIP, &wolSeen)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -86,6 +95,7 @@ func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 	d.LastSeenAt, d.LastHeartbeatAt = ptrMs(seen), ptrMs(hb)
 	d.SysinfoAt, d.SysinfoRequestedAt = ptrMs(sysAt), ptrMs(sysReq)
 	d.CreatedAt, d.UpdatedAt = fromMs(createdAt), fromMs(updatedAt)
+	d.WOLMAC, d.WOLIP, d.WOLSeenAt = wolMAC.String, wolIP.String, ptrMs(wolSeen)
 	return &d, nil
 }
 
@@ -152,6 +162,17 @@ func (r *Devices) TouchHeartbeat(ctx context.Context, id int64, ip string, minIn
 	}
 	n, err := res.RowsAffected()
 	return n > 0, err
+}
+
+// SetWOL records the MAC address the ARP table held for the LAN address ip.
+// The row is only written when the MAC or the address changed or the stored
+// observation is older than minInterval, as for heartbeats.
+func (r *Devices) SetWOL(ctx context.Context, id int64, mac, ip string, minInterval time.Duration) error {
+	now := r.now()
+	_, err := r.q.ExecContext(ctx, `UPDATE devices SET wol_mac = ?, wol_ip = ?, wol_seen_at = ?
+		WHERE id = ? AND (wol_seen_at IS NULL OR wol_seen_at <= ? OR wol_mac IS DISTINCT FROM ? OR wol_ip IS DISTINCT FROM ?)`,
+		mac, ip, toMs(now), id, toMs(now.Add(-minInterval)), mac, ip)
+	return mapErr(err)
 }
 
 // TouchSeen records a presence observation (hbbs online poll) without
