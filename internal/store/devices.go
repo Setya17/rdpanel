@@ -80,11 +80,11 @@ const deviceFrom = ` FROM devices d
 
 func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 	var (
-		d                       Device
-		uuid, ip                sql.NullString
-		owner, group, strat     sql.NullInt64
-		seen, hb, sysAt, sysReq sql.NullInt64
-		createdAt, updatedAt    int64
+		d                        Device
+		uuid, ip                 sql.NullString
+		owner, group, strat      sql.NullInt64
+		seen, hb, sysAt, sysReq  sql.NullInt64
+		createdAt, updatedAt     int64
 		wolMAC, wolIP, wolTarget sql.NullString
 		wolSeen, wolPort         sql.NullInt64
 		wolManual                int64
