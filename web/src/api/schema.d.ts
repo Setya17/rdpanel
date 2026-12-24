@@ -4728,12 +4728,18 @@ export interface components {
         };
         /** @description Wake-on-LAN state of a device. */
         DeviceWOL: {
-            /** @description MAC address learned from the panel host's ARP table. */
+            /** @description MAC address learned from the panel host's ARP table or set manually. */
             mac: string | null;
             /** @description LAN address the MAC address was learned for. */
             ip: string | null;
             /** Format: date-time */
             seen_at: string | null;
+            /** @description Optional IPv4 address or DNS/DDNS hostname for Wake-on-WAN. Empty uses the LAN directed broadcast. */
+            target: string | null;
+            /** @description Optional UDP port for magic packets (default 9). */
+            port: number | null;
+            /** @description True when the MAC address was set manually and will not be overwritten by ARP learning. */
+            manual: boolean;
             /** @description A wake request would send a packet now. */
             wakeable: boolean;
             /**
@@ -4760,6 +4766,12 @@ export interface components {
              * @description Admin only.
              */
             strategy_id?: number | null;
+            /** @description Manual 6-byte unicast MAC address for Wake-on-LAN. Empty or null clears the override and resumes ARP learning. */
+            wol_mac?: string | null;
+            /** @description Optional IPv4 address or DNS/DDNS hostname for Wake-on-WAN. Empty or null uses the LAN directed broadcast. */
+            wol_target?: string | null;
+            /** @description Optional UDP port for Wake-on-LAN (1-65535; null or 0 = default 9). */
+            wol_port?: number | null;
         };
         DeviceBulkRequest: {
             /** @enum {string} */

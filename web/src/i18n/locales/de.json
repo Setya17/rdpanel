@@ -457,7 +457,17 @@
         "online": "Das Gerät ist online",
         "no_mac": "Noch keine MAC-Adresse bekannt (das Gerät hat sich nicht aus dem LAN gemeldet)",
         "not_lan": "Das Gerät hat sich zuletzt von außerhalb des LAN gemeldet"
-      }
+      },
+      "title": "Wake-on-LAN",
+      "manual": "Manuell",
+      "manualHint": "Manuell gesetzt; ARP-Lernen überschreibt es nicht.",
+      "autoHint": "Aus der LAN-ARP-Tabelle gelernt. Wert eingeben zum Überschreiben.",
+      "target": "Ziel-Host / IP (Wake-on-WAN)",
+      "targetHint": "Optionale IPv4-Adresse oder DDNS-Hostname für entfernte PCs. Leer = LAN-Broadcast. Der Router muss den UDP-Port weiterleiten (statisches ARP empfohlen).",
+      "port": "UDP-Port",
+      "portHint": "Standard: 9.",
+      "lanMode": "Automatischer LAN-Broadcast",
+      "resetAuto": "Auf Auto zurücksetzen"
     }
   },
   "users": {

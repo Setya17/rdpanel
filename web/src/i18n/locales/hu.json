@@ -457,7 +457,17 @@
         "online": "Az eszköz online",
         "no_mac": "Még nincs ismert MAC-cím (az eszköz nem jelentkezett a LAN-ról)",
         "not_lan": "Az eszköz utoljára a LAN-on kívülről jelentkezett"
-      }
+      },
+      "title": "Wake-on-LAN",
+      "manual": "Kézi",
+      "manualHint": "Kézzel beállítva; az ARP-tanulás nem írja felül.",
+      "autoHint": "A LAN ARP-táblából tanulva. Érték megadásával felülírható.",
+      "target": "Célállomás / IP (Wake-on-WAN)",
+      "targetHint": "Opcionális IPv4 vagy DDNS hostnév távoli gépekhez. Üresen = LAN broadcast. A routernek továbbítania kell az UDP-portot (statikus ARP ajánlott).",
+      "port": "UDP-port",
+      "portHint": "Alapértelmezett: 9.",
+      "lanMode": "Automatikus LAN broadcast",
+      "resetAuto": "Visszaállítás automatikusra"
     }
   },
   "users": {

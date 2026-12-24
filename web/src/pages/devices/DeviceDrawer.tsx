@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Apple, BookPlus, Cast, FolderOpen, Laptop, Monitor, Plug, Power, Save, Smartphone, SquareTerminal, Sunrise, Terminal, Trash2 } from "lucide-react";
+import { Apple, BookPlus, Cast, FolderOpen, Laptop, Monitor, Plug, Power, RotateCcw, Save, Smartphone, SquareTerminal, Sunrise, Terminal, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -320,6 +320,107 @@ function RelaySessionsSection({ device }: { device: Pick<DeviceDetail, "id" | "l
   );
 }
 
+function DeviceWolSection({ device }: { device: DeviceDetail }) {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const toastError = useToastError();
+  const [mac, setMac] = useState(device.wol.mac ?? "");
+  const [target, setTarget] = useState(device.wol.target ?? "");
+  const [port, setPort] = useState(device.wol.port ? String(device.wol.port) : "");
+
+  useEffect(() => {
+    setMac(device.wol.mac ?? "");
+    setTarget(device.wol.target ?? "");
+    setPort(device.wol.port ? String(device.wol.port) : "");
+  }, [device.id, device.wol.mac, device.wol.target, device.wol.port]);
+
+  const save = useMutation({
+    mutationFn: () => {
+      const portNum = port.trim() === "" ? null : Number(port.trim());
+      return devicesApi.update(device.id, {
+        wol_mac: mac.trim() || null,
+        wol_target: target.trim() || null,
+        wol_port: portNum,
+      });
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: deviceKeys.detail(device.id) });
+      void qc.invalidateQueries({ queryKey: deviceKeys.all });
+      toast.success(t("common.saved"));
+    },
+    onError: toastError,
+  });
+
+  const resetAuto = useMutation({
+    mutationFn: () =>
+      devicesApi.update(device.id, {
+        wol_mac: null,
+        wol_target: null,
+        wol_port: null,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: deviceKeys.detail(device.id) });
+      toast.success(t("common.saved"));
+    },
+    onError: toastError,
+  });
+
+  const dirty =
+    mac.trim() !== (device.wol.mac ?? "") ||
+    target.trim() !== (device.wol.target ?? "") ||
+    port.trim() !== (device.wol.port ? String(device.wol.port) : "");
+  const hasOverride = device.wol.manual || !!device.wol.target || !!device.wol.port;
+
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label={t("devices.wol.mac")} htmlFor="dwol-mac" hint={device.wol.manual ? t("devices.wol.manualHint") : t("devices.wol.autoHint")}>
+          <Input
+            id="dwol-mac"
+            className="font-mono"
+            placeholder="aa:bb:cc:dd:ee:ff"
+            value={mac}
+            onChange={(e) => setMac(e.target.value)}
+          />
+        </Field>
+        <Field label={t("devices.wol.port")} htmlFor="dwol-port" hint={t("devices.wol.portHint")}>
+          <Input
+            id="dwol-port"
+            className="font-mono"
+            inputMode="numeric"
+            placeholder="9"
+            value={port}
+            onChange={(e) => setPort(e.target.value)}
+          />
+        </Field>
+      </div>
+      <Field label={t("devices.wol.target")} htmlFor="dwol-target" hint={t("devices.wol.targetHint")}>
+        <Input
+          id="dwol-target"
+          className="font-mono"
+          placeholder="home.example.com"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+        />
+      </Field>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {hasOverride ? (
+          <Button size="sm" variant="ghost" disabled={resetAuto.isPending || save.isPending} onClick={() => resetAuto.mutate()}>
+            <RotateCcw className="h-3.5 w-3.5" />
+            {t("devices.wol.resetAuto")}
+          </Button>
+        ) : (
+          <span className="text-xs text-muted-foreground">{t("devices.wol.lanMode")}</span>
+        )}
+        <Button size="sm" disabled={!dirty || save.isPending} onClick={() => save.mutate()}>
+          <Save className="h-3.5 w-3.5" />
+          {t("common.save")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 export function DeviceDrawer({
   deviceId,
   onClose,
@@ -471,6 +572,12 @@ export function DeviceDrawer({
                   isAdmin={isAdmin}
                 />
               </section>
+              {(wolOn || d.wol.mac || d.wol.target) && (
+                <section>
+                  <SectionTitle>{t("devices.wol.title")}</SectionTitle>
+                  <DeviceWolSection device={d} />
+                </section>
+              )}
               <section>
                 <SectionTitle>{t("devices.sysinfo")}</SectionTitle>
                 <KeyValue
@@ -488,9 +595,19 @@ export function DeviceDrawer({
                     [t("devices.cpu"), d.cpu || "—"],
                     [t("devices.memory"), d.memory || "—"],
                     [t("devices.ip"), d.last_seen_ip ? <Mono key="ip">{d.last_seen_ip}</Mono> : "—"],
-                    ...(wolOn || d.wol.mac
+                    ...(wolOn || d.wol.mac || d.wol.target
                       ? ([
-                          [t("devices.wol.mac"), d.wol.mac ? <Mono key="mac">{d.wol.mac}</Mono> : "—"],
+                          [
+                            t("devices.wol.mac"),
+                            d.wol.mac ? (
+                              <span key="mac" className="inline-flex flex-wrap items-center gap-x-2">
+                                <Mono>{d.wol.mac}</Mono>
+                                {d.wol.manual && <Badge variant="outline">{t("devices.wol.manual")}</Badge>}
+                              </span>
+                            ) : (
+                              "—"
+                            ),
+                          ],
                           [
                             t("devices.wol.lanIp"),
                             d.wol.ip ? (
@@ -504,6 +621,16 @@ export function DeviceDrawer({
                               "—"
                             ),
                           ],
+                          ...(d.wol.target
+                            ? ([
+                                [
+                                  t("devices.wol.target"),
+                                  <Mono key="wtgt">
+                                    {d.wol.target}:{d.wol.port ?? 9}
+                                  </Mono>,
+                                ],
+                              ] satisfies [string, ReactNode][])
+                            : []),
                         ] satisfies [string, ReactNode][])
                       : []),
                     [t("devices.owner"), userLabel(d.owner)],

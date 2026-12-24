@@ -200,7 +200,14 @@ function deviceVisible(d: db.MockDevice, u: db.MockUser) {
 /** DeviceWOL of a mock device; LAN = 192.168.0.0/16 and 10.0.0.0/16 unless overridden. */
 function wolOf(d: db.MockDevice): S["DeviceWOL"] {
   const w = db.panelSettings.wol;
-  const base = { mac: d.wol_mac ?? null, ip: d.wol_ip ?? null, seen_at: d.wol_seen_at ?? null };
+  const base = {
+    mac: d.wol_mac ?? null,
+    ip: d.wol_ip ?? null,
+    seen_at: d.wol_seen_at ?? null,
+    target: d.wol_target ?? null,
+    port: d.wol_port ?? null,
+    manual: !!d.wol_manual,
+  };
   const lan = (w.networks || w.auto_networks).split(/[\s,;]+/).filter(Boolean).map((n) => n.split("/")[0]!.split(".").slice(0, 2).join(".") + ".");
   const reason: S["DeviceWOL"]["reason"] = !w.enabled
     ? "disabled"
@@ -208,7 +215,7 @@ function wolOf(d: db.MockDevice): S["DeviceWOL"] {
       ? "online"
       : !d.wol_mac
         ? "no_mac"
-        : !lan.some((p) => d.wol_ip?.startsWith(p))
+        : !d.wol_target && !lan.some((p) => d.wol_ip?.startsWith(p))
           ? "not_lan"
           : null;
   return { ...base, wakeable: reason === null, reason };
@@ -975,6 +982,13 @@ export const handlers = [
     if (u.role !== "admin" && (b.owner_user_id !== undefined || b.device_group_id !== undefined)) return err(403, "forbidden", "admin only");
     if (b.alias !== undefined) d.alias = b.alias;
     if (b.note !== undefined) d.note = b.note;
+    if (b.wol_mac !== undefined) {
+      d.wol_mac = b.wol_mac || null;
+      d.wol_manual = !!b.wol_mac;
+      if (!b.wol_mac) d.wol_seen_at = null;
+    }
+    if (b.wol_target !== undefined) d.wol_target = b.wol_target || null;
+    if (b.wol_port !== undefined) d.wol_port = b.wol_port && b.wol_port > 0 ? b.wol_port : null;
     if (b.owner_user_id !== undefined) {
       d.owner_user_id = b.owner_user_id;
       d.owner = db.userRef(b.owner_user_id);

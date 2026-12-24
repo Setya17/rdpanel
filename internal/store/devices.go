@@ -37,9 +37,14 @@ type Device struct {
 	UpdatedAt          time.Time
 	// Wake-on-LAN: the MAC address the host's ARP table held for WOLIP, the
 	// LAN address of a heartbeat, when it was last read ("" / nil = unknown).
+	// Optional manual overrides allow Wake-on-WAN (target IPv4/DDNS + UDP port)
+	// and keep ARP learning from overwriting a manually entered MAC.
 	WOLMAC    string
 	WOLIP     string
 	WOLSeenAt *time.Time
+	WOLTarget string
+	WOLPort   int
+	WOLManual bool
 
 	// Read-only joins.
 	OwnerUsername   string
@@ -66,7 +71,7 @@ const deviceColumns = `d.id, d.rustdesk_id, d.uuid, d.hostname, d.os, d.cpu, d.m
 	d.client_version, d.alias, d.note, d.owner_user_id, d.device_group_id, d.strategy_id, d.pk, d.last_seen_at, d.last_seen_ip,
 	d.last_heartbeat_at, d.sysinfo_at, d.sysinfo_requested_at, d.created_at, d.updated_at,
 	coalesce(u.username, ''), coalesce(g.name, ''), coalesce(st.name, ''),
-	d.wol_mac, d.wol_ip, d.wol_seen_at`
+	d.wol_mac, d.wol_ip, d.wol_seen_at, d.wol_target, d.wol_port, d.wol_manual`
 
 const deviceFrom = ` FROM devices d
 	LEFT JOIN users u ON u.id = d.owner_user_id
@@ -80,13 +85,14 @@ func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 		owner, group, strat     sql.NullInt64
 		seen, hb, sysAt, sysReq sql.NullInt64
 		createdAt, updatedAt    int64
-		wolMAC, wolIP           sql.NullString
-		wolSeen                 sql.NullInt64
+		wolMAC, wolIP, wolTarget sql.NullString
+		wolSeen, wolPort         sql.NullInt64
+		wolManual                int64
 	)
 	err := row.Scan(&d.ID, &d.RustdeskID, &uuid, &d.Hostname, &d.OS, &d.CPU, &d.Memory, &d.OSUsername,
 		&d.ClientVersion, &d.Alias, &d.Note, &owner, &group, &strat, &d.PublicKey, &seen, &ip,
 		&hb, &sysAt, &sysReq, &createdAt, &updatedAt, &d.OwnerUsername, &d.DeviceGroupName, &d.StrategyName,
-		&wolMAC, &wolIP, &wolSeen)
+		&wolMAC, &wolIP, &wolSeen, &wolTarget, &wolPort, &wolManual)
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -96,6 +102,7 @@ func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 	d.SysinfoAt, d.SysinfoRequestedAt = ptrMs(sysAt), ptrMs(sysReq)
 	d.CreatedAt, d.UpdatedAt = fromMs(createdAt), fromMs(updatedAt)
 	d.WOLMAC, d.WOLIP, d.WOLSeenAt = wolMAC.String, wolIP.String, ptrMs(wolSeen)
+	d.WOLTarget, d.WOLPort, d.WOLManual = wolTarget.String, int(wolPort.Int64), wolManual != 0
 	return &d, nil
 }
 
@@ -166,13 +173,34 @@ func (r *Devices) TouchHeartbeat(ctx context.Context, id int64, ip string, minIn
 
 // SetWOL records the MAC address the ARP table held for the LAN address ip.
 // The row is only written when the MAC or the address changed or the stored
-// observation is older than minInterval, as for heartbeats.
+// observation is older than minInterval, as for heartbeats. Manually configured
+// MAC addresses (wol_manual = 1) are never overwritten.
 func (r *Devices) SetWOL(ctx context.Context, id int64, mac, ip string, minInterval time.Duration) error {
 	now := r.now()
 	_, err := r.q.ExecContext(ctx, `UPDATE devices SET wol_mac = ?, wol_ip = ?, wol_seen_at = ?
-		WHERE id = ? AND (wol_seen_at IS NULL OR wol_seen_at <= ? OR wol_mac IS DISTINCT FROM ? OR wol_ip IS DISTINCT FROM ?)`,
+		WHERE id = ? AND wol_manual = 0 AND (wol_seen_at IS NULL OR wol_seen_at <= ? OR wol_mac IS DISTINCT FROM ? OR wol_ip IS DISTINCT FROM ?)`,
 		mac, ip, toMs(now), id, toMs(now.Add(-minInterval)), mac, ip)
 	return mapErr(err)
+}
+
+// UpdateWOL stores manual Wake-on-LAN / Wake-on-WAN settings for a device.
+// Clearing manual resets wol_seen_at so the next LAN heartbeat can re-learn the MAC.
+func (r *Devices) UpdateWOL(ctx context.Context, id int64, mac string, manual bool, target string, port int, clearSeen bool) error {
+	var m int64
+	if manual {
+		m = 1
+	}
+	var p sql.NullInt64
+	if port > 0 {
+		p = sql.NullInt64{Int64: int64(port), Valid: true}
+	}
+	now := toMs(r.now())
+	if clearSeen {
+		return expectOne(r.q.ExecContext(ctx, `UPDATE devices SET wol_mac = ?, wol_manual = ?, wol_target = ?, wol_port = ?, wol_seen_at = NULL, updated_at = ? WHERE id = ?`,
+			nullStr(mac), m, nullStr(target), p, now, id))
+	}
+	return expectOne(r.q.ExecContext(ctx, `UPDATE devices SET wol_mac = ?, wol_manual = ?, wol_target = ?, wol_port = ?, updated_at = ? WHERE id = ?`,
+		nullStr(mac), m, nullStr(target), p, now, id))
 }
 
 // TouchSeen records a presence observation (hbbs online poll) without

@@ -11,7 +11,10 @@ import (
 	"github.com/bropines/rdpanel/internal/store"
 )
 
-type sentPacket struct{ mac, bcast string }
+type sentPacket struct {
+	mac, bcast string
+	port       int
+}
 
 // fakeWake replaces the magic packet sender for the test.
 func fakeWake(t *testing.T) func() []sentPacket {
@@ -21,10 +24,10 @@ func fakeWake(t *testing.T) func() []sentPacket {
 		sent []sentPacket
 	)
 	old := sendMagicPacket
-	sendMagicPacket = func(_ context.Context, mac net.HardwareAddr, bcast net.IP) error {
+	sendMagicPacket = func(_ context.Context, mac net.HardwareAddr, host string, port int) error {
 		mu.Lock()
 		defer mu.Unlock()
-		sent = append(sent, sentPacket{mac.String(), bcast.String()})
+		sent = append(sent, sentPacket{mac.String(), host, port})
 		return nil
 	}
 	t.Cleanup(func() { sendMagicPacket = old })
@@ -116,7 +119,7 @@ func TestWakeDevice(t *testing.T) {
 	if code, _ := wake(bobC, remote); code != 404 {
 		t.Fatalf("other device: %d", code)
 	}
-	want := sentPacket{"aa:bb:cc:dd:ee:f0", "192.168.3.255"}
+	want := sentPacket{"aa:bb:cc:dd:ee:f0", "192.168.3.255", 9}
 	if got := sent(); len(got) != 2 || got[0] != want || got[1] != want {
 		t.Fatalf("sent: %v", got)
 	}
@@ -149,5 +152,48 @@ func TestWakeDevice(t *testing.T) {
 	}
 	if e.auditCount("device.bulk_wake") != 2 {
 		t.Fatalf("audit device.bulk_wake: %d", e.auditCount("device.bulk_wake"))
+	}
+
+	// Manual Wake-on-WAN override (non-LAN device with manual MAC, target host & port).
+	if code, m, _ := e.admin.do("PATCH", fmt.Sprintf("/devices/%d", remote.ID), map[string]any{"wol_mac": "bad-mac"}); code != 400 {
+		t.Fatalf("bad mac: %d %v", code, m)
+	}
+	if code, m, _ := e.admin.do("PATCH", fmt.Sprintf("/devices/%d", remote.ID), map[string]any{"wol_target": "https://example.com"}); code != 400 {
+		t.Fatalf("bad target: %d %v", code, m)
+	}
+	if code, m, _ := e.admin.do("PATCH", fmt.Sprintf("/devices/%d", remote.ID), map[string]any{"wol_port": 70000}); code != 400 {
+		t.Fatalf("bad port: %d %v", code, m)
+	}
+	if code, m, _ := e.admin.do("PATCH", fmt.Sprintf("/devices/%d", remote.ID), map[string]any{
+		"wol_mac":    "AA-BB-CC-DD-EE-99",
+		"wol_target": "home.example.com",
+		"wol_port":   9009,
+	}); code != 200 {
+		t.Fatalf("manual wol patch: %d %v", code, m)
+	}
+	if ok, r := reason(remote); !ok || r != "" {
+		t.Fatalf("manual remote should be wakeable: %v %s", ok, r)
+	}
+	// ARP learning must not overwrite a manual MAC.
+	if err := e.st.Devices.SetWOL(context.Background(), remote.ID, "11:22:33:44:55:66", "192.168.3.99", 0); err != nil {
+		t.Fatal(err)
+	}
+	if code, ec := wake(e.admin, remote); code != 202 {
+		t.Fatalf("manual wake: %d %s", code, ec)
+	}
+	wantWAN := sentPacket{"aa:bb:cc:dd:ee:99", "home.example.com", 9009}
+	if got := sent(); got[len(got)-1] != wantWAN {
+		t.Fatalf("manual wake sent: %v, want %v", got[len(got)-1], wantWAN)
+	}
+	// Clearing manual overrides reverts the device to automatic LAN mode.
+	if code, m, _ := e.admin.do("PATCH", fmt.Sprintf("/devices/%d", remote.ID), map[string]any{
+		"wol_mac":    nil,
+		"wol_target": nil,
+		"wol_port":   nil,
+	}); code != 200 {
+		t.Fatalf("clear wol patch: %d %v", code, m)
+	}
+	if ok, r := reason(remote); ok || r != "no_mac" {
+		t.Fatalf("cleared remote should be no_mac: %v %s", ok, r)
 	}
 }

@@ -6254,12 +6254,15 @@ components:
               items: { $ref: "#/components/schemas/GroupRef" }
     DeviceWOL:
       type: object
-      required: [mac, ip, seen_at, wakeable, reason]
+      required: [mac, ip, seen_at, target, port, manual, wakeable, reason]
       description: Wake-on-LAN state of a device.
       properties:
-        mac: { type: [string, "null"], description: MAC address learned from the panel host's ARP table. }
+        mac: { type: [string, "null"], description: MAC address learned from the panel host's ARP table or set manually. }
         ip: { type: [string, "null"], description: LAN address the MAC address was learned for. }
         seen_at: { type: [string, "null"], format: date-time }
+        target: { type: [string, "null"], description: Optional IPv4 address or DNS/DDNS hostname for Wake-on-WAN. Empty uses the LAN directed broadcast. }
+        port: { type: [integer, "null"], minimum: 1, maximum: 65535, description: Optional UDP port for magic packets (default 9). }
+        manual: { type: boolean, description: True when the MAC address was set manually and will not be overwritten by ARP learning. }
         wakeable: { type: boolean, description: A wake request would send a packet now. }
         reason:
           type: [string, "null"]
@@ -6274,6 +6277,9 @@ components:
         owner_user_id: { type: [integer, "null"], format: int64, description: Admin only. }
         device_group_id: { type: [integer, "null"], format: int64, description: Admin only. }
         strategy_id: { type: [integer, "null"], format: int64, description: Admin only. }
+        wol_mac: { type: [string, "null"], description: "Manual 6-byte unicast MAC address for Wake-on-LAN. Empty or null clears the override and resumes ARP learning." }
+        wol_target: { type: [string, "null"], description: "Optional IPv4 address or DNS/DDNS hostname for Wake-on-WAN. Empty or null uses the LAN directed broadcast." }
+        wol_port: { type: [integer, "null"], minimum: 0, maximum: 65535, description: "Optional UDP port for Wake-on-LAN (1-65535; null or 0 = default 9)." }
     DeviceBulkRequest:
       type: object
       required: [action, device_ids]

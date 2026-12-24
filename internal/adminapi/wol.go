@@ -39,14 +39,19 @@ type deviceWOLDTO struct {
 	MAC      *string    `json:"mac"`
 	IP       *string    `json:"ip"`
 	SeenAt   *time.Time `json:"seen_at"`
+	Target   *string    `json:"target"`
+	Port     *int       `json:"port"`
+	Manual   bool       `json:"manual"`
 	Wakeable bool       `json:"wakeable"`
 	Reason   *string    `json:"reason"`
 }
 
 // wakeTarget is what a wake request sends for one device.
 type wakeTarget struct {
-	mac   net.HardwareAddr
-	bcast net.IP
+	mac    net.HardwareAddr
+	host   string
+	port   int
+	manual bool
 }
 
 // wolConfig reads the Wake-on-LAN settings once per request.
@@ -59,10 +64,22 @@ func (a *resources) wolConfig(ctx context.Context) (bool, wol.Networks) {
 }
 
 // wolStatus reports whether d can be woken now and, if so, where the magic
-// packet goes: the directed broadcast of the LAN network its learned address
-// is in.
+// packet goes: either the configured target (Wake-on-WAN host/IPv4) or the
+// directed broadcast of the LAN network its learned address is in.
 func wolStatus(d *store.Device, online, enabled bool, nets wol.Networks) (deviceWOLDTO, *wakeTarget) {
-	out := deviceWOLDTO{MAC: strPtr(d.WOLMAC), IP: strPtr(d.WOLIP), SeenAt: d.WOLSeenAt}
+	var portPtr *int
+	if d.WOLPort > 0 {
+		p := d.WOLPort
+		portPtr = &p
+	}
+	out := deviceWOLDTO{
+		MAC:    strPtr(d.WOLMAC),
+		IP:     strPtr(d.WOLIP),
+		SeenAt: d.WOLSeenAt,
+		Target: strPtr(d.WOLTarget),
+		Port:   portPtr,
+		Manual: d.WOLManual,
+	}
 	no := func(reason string) (deviceWOLDTO, *wakeTarget) {
 		out.Reason = &reason
 		return out, nil
@@ -77,19 +94,27 @@ func wolStatus(d *store.Device, online, enabled bool, nets wol.Networks) (device
 	if d.WOLMAC == "" || err != nil {
 		return no(wolReasonNoMAC)
 	}
+	port := d.WOLPort
+	if port <= 0 {
+		port = wol.Port
+	}
+	if d.WOLTarget != "" {
+		out.Wakeable = true
+		return out, &wakeTarget{mac: mac, host: d.WOLTarget, port: port, manual: true}
+	}
 	n := nets.Find(net.ParseIP(d.WOLIP))
 	if n == nil {
 		return no(wolReasonNotLAN)
 	}
 	out.Wakeable = true
-	return out, &wakeTarget{mac: mac, bcast: wol.Broadcast(n)}
+	return out, &wakeTarget{mac: mac, host: wol.Broadcast(n).String(), port: port, manual: d.WOLManual}
 }
 
 // sendMagicPacket sends one magic packet (replaced in tests).
-var sendMagicPacket = wol.Send
+var sendMagicPacket = wol.SendTo
 
 func (a *resources) sendWake(ctx context.Context, t *wakeTarget) error {
-	return sendMagicPacket(ctx, t.mac, t.bcast)
+	return sendMagicPacket(ctx, t.mac, t.host, t.port)
 }
 
 // handleWakeDevice sends a Wake-on-LAN magic packet to an offline device on
@@ -113,7 +138,7 @@ func (a *resources) handleWakeDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.audit(ctx, r, "device.wake", "device", idStr(d.ID), map[string]any{"rustdesk_id": d.RustdeskID,
-		"mac": t.mac.String(), "broadcast": t.bcast.String()})
+		"mac": t.mac.String(), "broadcast": t.host, "port": t.port, "manual": t.manual})
 	w.WriteHeader(http.StatusAccepted)
 }
 
@@ -166,9 +191,19 @@ func (a *resources) handleWakeDevices(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var sent []int64
+sendLoop:
 	for i, t := range wakes {
 		if i > 0 {
-			time.Sleep(wolBulkPause)
+			timer := time.NewTimer(wolBulkPause)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				for _, id := range woken[i:] {
+					res.Errors = append(res.Errors, bulkErrorDTO{ID: id, Code: "canceled", Message: "request canceled"})
+				}
+				break sendLoop
+			case <-timer.C:
+			}
 		}
 		if err := a.sendWake(ctx, t); err != nil {
 			a.d.Log.WarnContext(ctx, "wake devices", slog.Int64("device_id", woken[i]), slog.Any("err", err))

@@ -443,7 +443,17 @@
         "online": "设备在线",
         "no_mac": "尚无已知 MAC 地址（设备未从局域网上报）",
         "not_lan": "设备上次从局域网外上报"
-      }
+      },
+      "title": "Wake-on-LAN",
+      "manual": "手动",
+      "manualHint": "手动设置；ARP 学习不会覆盖它。",
+      "autoHint": "从局域网 ARP 表学习。输入值可覆盖。",
+      "target": "目标主机 / IP (Wake-on-WAN)",
+      "targetHint": "远程电脑可选填 IPv4 或 DDNS 域名。留空则使用局域网广播。路由器需转发 UDP 端口（建议静态 ARP）。",
+      "port": "UDP 端口",
+      "portHint": "默认：9。",
+      "lanMode": "自动局域网广播",
+      "resetAuto": "重置为自动"
     }
   },
   "users": {

@@ -471,7 +471,17 @@
         "online": "El dispositivo está en línea",
         "no_mac": "Aún no se conoce la dirección MAC (el dispositivo no se ha conectado desde la LAN)",
         "not_lan": "El dispositivo se conectó por última vez desde fuera de la LAN"
-      }
+      },
+      "title": "Wake-on-LAN",
+      "manual": "Manual",
+      "manualHint": "Configurado manualmente; el aprendizaje ARP no lo sobrescribirá.",
+      "autoHint": "Aprendido de la tabla ARP de la LAN. Escribe un valor para reemplazarlo.",
+      "target": "Host / IP destino (Wake-on-WAN)",
+      "targetHint": "IPv4 o nombre DDNS opcional para PCs remotos. Vacío = broadcast LAN. El router debe reenviar el puerto UDP (se recomienda ARP estático).",
+      "port": "Puerto UDP",
+      "portHint": "Por defecto: 9.",
+      "lanMode": "Broadcast LAN automático",
+      "resetAuto": "Restablecer a auto"
     }
   },
   "users": {

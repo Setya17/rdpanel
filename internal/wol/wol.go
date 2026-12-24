@@ -218,12 +218,69 @@ func IsGateway(ip net.IP) bool {
 	return false
 }
 
+// ValidTarget reports whether s is a valid IPv4 address or DNS hostname for
+// directed/WAN Wake-on-LAN (no scheme, port, path or whitespace).
+func ValidTarget(s string) bool {
+	s = strings.TrimSpace(s)
+	if s == "" || len(s) > 253 {
+		return false
+	}
+	if ip := net.ParseIP(s); ip != nil {
+		return ip.To4() != nil
+	}
+	if strings.Contains(s, ":") {
+		return false
+	}
+	for _, label := range strings.Split(strings.TrimSuffix(s, "."), ".") {
+		if len(label) == 0 || len(label) > 63 {
+			return false
+		}
+		if label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for i := 0; i < len(label); i++ {
+			c := label[i]
+			if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-') {
+				return false
+			}
+		}
+	}
+	return true
+}
+
 // Send sends one magic packet for mac to the broadcast address bcast on Port.
 // Go sets SO_BROADCAST on UDP sockets, so a directed broadcast works without
 // extra socket options.
 func Send(ctx context.Context, mac net.HardwareAddr, bcast net.IP) error {
+	return SendTo(ctx, mac, bcast.String(), Port)
+}
+
+// SendTo sends one magic packet for mac to host (an IPv4 address or DNS
+// hostname) on UDP port (Port when <= 0).
+func SendTo(ctx context.Context, mac net.HardwareAddr, host string, port int) error {
+	if port <= 0 {
+		port = Port
+	}
+	ip := net.ParseIP(host)
+	if ip != nil {
+		ip = ip.To4()
+		if ip == nil {
+			return fmt.Errorf("wol: %q is not an IPv4 address", host)
+		}
+	} else {
+		resolveCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		defer cancel()
+		ips, err := net.DefaultResolver.LookupIP(resolveCtx, "ip4", host)
+		if err != nil {
+			return fmt.Errorf("wol: resolve %q: %w", host, err)
+		}
+		if len(ips) == 0 {
+			return fmt.Errorf("wol: %q has no IPv4 address", host)
+		}
+		ip = ips[0].To4()
+	}
 	var d net.Dialer
-	conn, err := d.DialContext(ctx, "udp4", net.JoinHostPort(bcast.String(), fmt.Sprint(Port)))
+	conn, err := d.DialContext(ctx, "udp4", net.JoinHostPort(ip.String(), strconv.Itoa(port)))
 	if err != nil {
 		return err
 	}

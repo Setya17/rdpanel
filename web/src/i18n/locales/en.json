@@ -457,7 +457,17 @@
         "online": "The device is online",
         "no_mac": "No MAC address known yet (the device has not reported from the LAN)",
         "not_lan": "The device last reported from outside the LAN"
-      }
+      },
+      "title": "Wake-on-LAN",
+      "manual": "Manual",
+      "manualHint": "Set manually; ARP learning will not overwrite it.",
+      "autoHint": "Learned from the LAN ARP table. Enter a value to override.",
+      "target": "Target host / IP (Wake-on-WAN)",
+      "targetHint": "Optional IPv4 or DDNS hostname for remote PCs. Leave empty to use the LAN broadcast. The router must forward the UDP port (static ARP recommended).",
+      "port": "UDP port",
+      "portHint": "Default: 9.",
+      "lanMode": "Automatic LAN broadcast",
+      "resetAuto": "Reset to auto"
     }
   },
   "users": {

@@ -128,3 +128,16 @@ func TestParseRoutesAndIsGateway(t *testing.T) {
 		t.Error("unreadable table must not match")
 	}
 }
+
+func TestValidTarget(t *testing.T) {
+	for _, s := range []string{"192.0.2.10", "203.0.113.5", "home.example.com", "wol-gw.sub.example.org"} {
+		if !ValidTarget(s) {
+			t.Errorf("ValidTarget(%q) = false, want true", s)
+		}
+	}
+	for _, s := range []string{"", "https://example.com", "home.example.com:9", "fd00::1", "-bad.example.com", "bad host", "a..b"} {
+		if ValidTarget(s) {
+			t.Errorf("ValidTarget(%q) = true, want false", s)
+		}
+	}
+}

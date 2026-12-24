@@ -14,6 +14,7 @@ import (
 	"github.com/bropines/rdpanel/internal/events"
 	"github.com/bropines/rdpanel/internal/httpx"
 	"github.com/bropines/rdpanel/internal/store"
+	"github.com/bropines/rdpanel/internal/wol"
 )
 
 // deviceDTO is components.schemas.Device.
@@ -397,11 +398,14 @@ func (a *resources) handleGetDevice(w http.ResponseWriter, r *http.Request) {
 
 // deviceUpdate is components.schemas.DeviceUpdate.
 type deviceUpdate struct {
-	Alias         *string    `json:"alias"`
-	Note          *string    `json:"note"`
-	OwnerUserID   opt[int64] `json:"owner_user_id"`
-	DeviceGroupID opt[int64] `json:"device_group_id"`
-	StrategyID    opt[int64] `json:"strategy_id"`
+	Alias         *string     `json:"alias"`
+	Note          *string     `json:"note"`
+	OwnerUserID   opt[int64]  `json:"owner_user_id"`
+	DeviceGroupID opt[int64]  `json:"device_group_id"`
+	StrategyID    opt[int64]  `json:"strategy_id"`
+	WOLMAC        opt[string] `json:"wol_mac"`
+	WOLTarget     opt[string] `json:"wol_target"`
+	WOLPort       opt[int]    `json:"wol_port"`
 }
 
 // checkRefs validates optional owner / device group / strategy references.
@@ -452,6 +456,43 @@ func (a *resources) handleUpdateDevice(w http.ResponseWriter, r *http.Request) {
 	if in.Note != nil && runes(*in.Note) > 4096 {
 		fields["note"] = "must be at most 4096 characters"
 	}
+	wolMAC, wolManual, wolClearSeen := d.WOLMAC, d.WOLManual, false
+	if in.WOLMAC.Set {
+		raw := strings.TrimSpace(in.WOLMAC.V)
+		if !in.WOLMAC.Null && raw != "" {
+			mac, err := wol.ParseMAC(raw)
+			if err != nil {
+				fields["wol_mac"] = "must be a valid 6-byte unicast MAC address"
+			} else {
+				wolMAC, wolManual = mac.String(), true
+			}
+		} else {
+			wolMAC, wolManual, wolClearSeen = "", false, true
+		}
+	}
+	wolTarget := d.WOLTarget
+	if in.WOLTarget.Set {
+		raw := strings.TrimSpace(in.WOLTarget.V)
+		if !in.WOLTarget.Null && raw != "" {
+			if !wol.ValidTarget(raw) {
+				fields["wol_target"] = "must be an IPv4 address or hostname"
+			} else {
+				wolTarget = raw
+			}
+		} else {
+			wolTarget = ""
+		}
+	}
+	wolPort := d.WOLPort
+	if in.WOLPort.Set {
+		if in.WOLPort.Null || in.WOLPort.V == 0 {
+			wolPort = 0
+		} else if in.WOLPort.V < 1 || in.WOLPort.V > 65535 {
+			fields["wol_port"] = "must be between 1 and 65535"
+		} else {
+			wolPort = in.WOLPort.V
+		}
+	}
 	var owner, group, strat *int64
 	if in.OwnerUserID.Set {
 		owner = in.OwnerUserID.ptr()
@@ -501,6 +542,17 @@ func (a *resources) handleUpdateDevice(w http.ResponseWriter, r *http.Request) {
 	if err := a.d.Store.Devices.Update(ctx, d); err != nil {
 		a.writeStoreErr(w, r, "update device", err)
 		return
+	}
+	if in.WOLMAC.Set || in.WOLTarget.Set || in.WOLPort.Set {
+		ch.val("wol_mac", d.WOLMAC, wolMAC)
+		ch.val("wol_target", d.WOLTarget, wolTarget)
+		if d.WOLPort != wolPort {
+			ch["wol_port"] = []any{d.WOLPort, wolPort}
+		}
+		if err := a.d.Store.Devices.UpdateWOL(ctx, d.ID, wolMAC, wolManual, wolTarget, wolPort, wolClearSeen); err != nil {
+			a.writeStoreErr(w, r, "update device wol", err)
+			return
+		}
 	}
 	fresh, err := a.d.Store.Devices.Get(ctx, d.ID)
 	if err != nil {

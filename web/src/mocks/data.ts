@@ -157,7 +157,15 @@ const HOST_PREFIX = ["ws", "lab", "srv", "pc", "nb", "kiosk", "build", "db", "gw
 const CPUS = ["Intel Core i7-12700", "AMD Ryzen 7 5800X", "Intel Xeon E-2388G", "Apple M2", "AMD EPYC 7313P", "Snapdragon 8 Gen 2", "Intel Core i5-1135G7"];
 const ALIASES = ["Reception", "Accounting PC", "Build agent", "NAS", "CEO laptop", "Meeting room", "Warehouse terminal", "Backup host", "Grafana", "Printer server"];
 
-export type MockDevice = S["Device"] & { kickRequested?: boolean; wol_mac?: string | null; wol_ip?: string | null; wol_seen_at?: string | null };
+export type MockDevice = S["Device"] & {
+  kickRequested?: boolean;
+  wol_mac?: string | null;
+  wol_ip?: string | null;
+  wol_seen_at?: string | null;
+  wol_target?: string | null;
+  wol_port?: number | null;
+  wol_manual?: boolean;
+};
 
 export const devices: MockDevice[] = Array.from({ length: 50 }, (_, i) => {
   const id = i + 1;
