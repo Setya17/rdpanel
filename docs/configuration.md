@@ -176,6 +176,19 @@ Heartbeats that arrive from the host's default gateway are ignored: behind hairp
 reaching the panel through its public name) every client shows up with the router's address, so
 give LAN clients an internal DNS answer for the panel's name.
 
+### When the Wake button is disabled
+
+The Wake buttons appear only while Wake-on-LAN is on. A device the panel cannot wake now has a
+disabled Wake button: hover over it to see why. A bulk wake skips such devices and reports how many
+it skipped; a single wake request answers `409` with the code `wol_<reason>`.
+
+| Reason | Meaning | What to do |
+|---|---|---|
+| `online` | The device is online | Nothing, connect to it. A PC that was just shut down counts as online until the panel notices that its heartbeats stopped |
+| `no_mac` | No MAC address is known | Let the device report from the LAN once while Wake-on-LAN is on (it only has to be online for a moment), or enter its MAC address in the device drawer |
+| `not_lan` | The last LAN address the panel learned is outside the LAN networks, or there is none (a MAC address entered by hand for a device never seen on the LAN) | Add its network to the Wake-on-LAN networks, or fill in **Target host / IP** in the device drawer |
+| `disabled` | Wake-on-LAN is off | Turn it on in **Settings → General → Wake-on-LAN** |
+
 ## Webhooks
 
 With a webhook URL set (in **Settings → General → Monitoring and alerts**, or
