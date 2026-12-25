@@ -256,6 +256,10 @@ describe("panel settings form", () => {
     telegram_login_enabled: false,
     telegram_proxy_url: "",
     telegram_proxy_url_clear: false,
+    telegram_oidc_enabled: false,
+    telegram_oidc_client_id: "",
+    telegram_oidc_client_secret: "",
+    telegram_oidc_client_secret_clear: false,
   };
 
   it("validates URLs, ranges and proxies", () => {
@@ -323,12 +327,14 @@ describe("panel settings form", () => {
     expect(settingsSchema.safeParse({ ...values, access_window_default_minutes: "90" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...values, access_window_max_minutes: "1441" }).success).toBe(false);
     expect(p.share_links).toEqual({ enabled: true, page_title: "Connect to Acme", description: "Call IT" });
-    // the forum topic is optional and numeric; the bot token stays write-only
-    expect(p.telegram).toEqual({ chat_id: "", thread_id: "", login_enabled: false });
+    // the forum topic is optional and numeric; the bot token and OIDC secret stay write-only
+    expect(p.telegram).toEqual({ chat_id: "", thread_id: "", login_enabled: false, oidc_enabled: false, oidc_client_id: "" });
     expect(toPatch({ ...values, telegram_chat_id: "-1001234567890", telegram_thread_id: " 42 ", telegram_login_enabled: true, telegram_proxy_url: "socks5h://127.0.0.1:1080" }).telegram).toEqual({
       chat_id: "-1001234567890",
       thread_id: "42",
       login_enabled: true,
+      oidc_enabled: false,
+      oidc_client_id: "",
       proxy_url: "socks5h://127.0.0.1:1080",
     });
     expect(settingsSchema.safeParse({ ...values, telegram_proxy_url: "socks5://user:pass@127.0.0.1:1080" }).success).toBe(true);

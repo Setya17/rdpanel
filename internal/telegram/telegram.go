@@ -365,6 +365,23 @@ func (s *Service) GetUpdates(ctx context.Context, token string, offset int64, ti
 	return out.Result, nil
 }
 
+// NewHTTPClient returns an HTTP client configured with an optional proxy URL
+// (http, https, socks5, socks5h).
+func NewHTTPClient(proxyURL string, timeout time.Duration) (*http.Client, error) {
+	if timeout <= 0 {
+		timeout = 10 * time.Second
+	}
+	proxyURL = strings.TrimSpace(proxyURL)
+	if proxyURL == "" {
+		return &http.Client{Timeout: timeout}, nil
+	}
+	tr, err := newProxyTransport(proxyURL)
+	if err != nil {
+		return nil, err
+	}
+	return &http.Client{Timeout: timeout, Transport: tr}, nil
+}
+
 func (s *Service) httpClient(ctx context.Context) (*http.Client, error) {
 	if s.cfg.ResolveProxy == nil {
 		return s.cfg.Client, nil

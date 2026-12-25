@@ -251,7 +251,8 @@
     "telegramCodeHintTo": "Sent to {{target}} via Telegram.",
     "telegramResend": "Resend Telegram code",
     "telegramCodeSent": "Verification code sent to your Telegram.",
-    "useTelegramCode": "Send code to Telegram"
+    "useTelegramCode": "Send code to Telegram",
+    "continueWithTelegramOidc": "Continue with Telegram (OIDC)"
   },
   "placeholder": {
     "notFound": "Page not found",
@@ -1138,8 +1139,9 @@
       "ldap": "LDAP / AD",
       "retention": "Retention",
       "email": "E-mail",
-      "alerts": "Alerts & Telegram",
-      "backup": "Backup"
+      "alerts": "Alerts",
+      "backup": "Backup",
+      "telegram": "Telegram"
     },
     "publicUrl": "Public URL",
     "webClientUrl": "Web client URL",
@@ -1363,7 +1365,17 @@
       "telegramLoginGroup": "Sign in",
       "telegramNeedToken": "Save a bot token first",
       "telegramNeedChat": "Save a chat ID first",
-      "telegramLoginDomainHint": "Requires a Bot token (Chat ID is optional). In @BotFather, run /setdomain and set {{domain}}."
+      "telegramLoginDomainHint": "Requires a Bot token (Chat ID is optional). In @BotFather, run /setdomain and set {{domain}}.",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "Enable Telegram OIDC sign-in",
+      "telegramOidcEnabledHint": "Official OpenID Connect (Authorization Code + PKCE) via oauth.telegram.org. Exchanges tokens through the Telegram proxy above if set.",
+      "telegramOidcClientId": "Client ID (optional)",
+      "telegramOidcClientIdHint": "Leave empty to use the numeric bot ID derived from the bot token.",
+      "telegramOidcClientIdAuto": "Auto (from bot token)",
+      "telegramOidcSecret": "Client secret",
+      "telegramOidcSecretHint": "Generated in @BotFather when enabling OpenID Connect Login.",
+      "telegramOidcCallback": "Callback URL",
+      "telegramOidcCallbackHint": "Add this redirect URI in @BotFather (Bot Settings → Login Widget)."
     },
     "clientServers": {
       "title": "Addresses for clients",
@@ -1400,13 +1412,14 @@
     },
     "tabHints": {
       "general": "Public panel URLs, MCP agent access, API docs, and client defaults.",
-      "alerts": "Telegram bot notifications, proxy settings, and event alert triggers.",
+      "alerts": "Monitoring, metrics, update check, log level and webhooks.",
       "branding": "Server-wide defaults for all users and the sign-in page (personal overrides live in Appearance).",
       "security": "Password login, 2FA enforcement, session lifetimes, and WebAuthn passkeys.",
       "ldap": "Directory synchronization and corporate LDAP / Active Directory login.",
       "email": "Outgoing SMTP server used for verification codes and password resets.",
       "retention": "Automatic cleanup windows for connection, transfer, alarm, and admin logs.",
-      "backup": "Export or restore panel configuration, users, devices, and address books."
+      "backup": "Export or restore panel configuration, users, devices, and address books.",
+      "telegram": "Bot credentials, proxy, alert chat, Bot/Widget login and Telegram OIDC."
     },
     "wol": {
       "title": "Wake-on-LAN",

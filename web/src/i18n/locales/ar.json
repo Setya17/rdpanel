@@ -260,7 +260,8 @@
     "telegramCodeHintTo": "تم الإرسال إلى {{target}} عبر Telegram.",
     "telegramResend": "إعادة إرسال رمز Telegram",
     "telegramCodeSent": "تم إرسال رمز التحقق إلى Telegram.",
-    "useTelegramCode": "إرسال الرمز إلى Telegram"
+    "useTelegramCode": "إرسال الرمز إلى Telegram",
+    "continueWithTelegramOidc": "المتابعة عبر Telegram (OIDC)"
   },
   "placeholder": {
     "notFound": "الصفحة غير موجودة",
@@ -1247,8 +1248,9 @@
       "ldap": "LDAP / AD",
       "retention": "الاحتفاظ",
       "email": "البريد الإلكتروني",
-      "alerts": "التنبيهات و Telegram",
-      "backup": "النسخ الاحتياطي"
+      "alerts": "التنبيهات",
+      "backup": "النسخ الاحتياطي",
+      "telegram": "Telegram"
     },
     "publicUrl": "الرابط العام",
     "webClientUrl": "رابط عميل الويب",
@@ -1476,7 +1478,17 @@
       "telegramLoginGroup": "تسجيل الدخول",
       "telegramNeedToken": "احفظ رمز البوت أولاً",
       "telegramNeedChat": "احفظ معرف المحادثة أولاً",
-      "telegramLoginDomainHint": "يتطلب رمز البوت فقط (معرف المحادثة اختياري). في @BotFather نفذ /setdomain وحدد {{domain}}."
+      "telegramLoginDomainHint": "يتطلب رمز البوت فقط (معرف المحادثة اختياري). في @BotFather نفذ /setdomain وحدد {{domain}}.",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "تفعيل تسجيل الدخول عبر Telegram OIDC",
+      "telegramOidcEnabledHint": "OpenID Connect الرسمي (Authorization Code + PKCE) عبر oauth.telegram.org. يستخدم وكيل Telegram أعلاه إذا كان مضبوطًا.",
+      "telegramOidcClientId": "معرف العميل Client ID (اختياري)",
+      "telegramOidcClientIdHint": "اتركه فارغًا لاستخدام معرف البوت الرقمي من الرمز.",
+      "telegramOidcClientIdAuto": "تلقائي (من رمز البوت)",
+      "telegramOidcSecret": "سر العميل Client Secret",
+      "telegramOidcSecretHint": "يُنشأ في @BotFather عند تفعيل OpenID Connect Login.",
+      "telegramOidcCallback": "رابط العودة Callback URL",
+      "telegramOidcCallbackHint": "أضف هذا الرابط في @BotFather (Bot Settings → Login Widget)."
     },
     "clientServers": {
       "title": "العناوين للعملاء",
@@ -1513,13 +1525,14 @@
     },
     "tabHints": {
       "general": "عناوين اللوحة العامة، وصول وكلاء MCP، وثائق API، وإعدادات العميل الافتراضية.",
-      "alerts": "إشعارات تيليغرام، إعدادات البروكسي، ومشغلات التنبيهات.",
+      "alerts": "المراقبة والمقاييس والتحقق من التحديثات ومستوى السجلات والـ Webhooks.",
       "branding": "الإعدادات الافتراضية على مستوى الخادم للجميع وصفحة الدخول (التخصيص الشخصي في المظهر).",
       "security": "تسجيل الدخول بكلمة المرور، إلزام 2FA، مدة الجلسات، ومفاتيح المرور.",
       "ldap": "مزامنة الدليل وتسجيل الدخول عبر LDAP / Active Directory.",
       "email": "خادم SMTP الصادر لرموز التحقق وإعادة تعيين كلمة المرور.",
       "retention": "فترات الاحتفاظ التلقائي لسجلات الاتصالات والملفات والإنذارات.",
-      "backup": "تصدير أو استعادة الإعدادات والمستخدمين والأجهزة ودفاتر العناوين."
+      "backup": "تصدير أو استعادة الإعدادات والمستخدمين والأجهزة ودفاتر العناوين.",
+      "telegram": "بيانات البوت والوكيل ودردشة التنبيهات وتسجيل الدخول عبر البوت/الأداة و Telegram OIDC."
     },
     "wol": {
       "title": "Wake-on-LAN",

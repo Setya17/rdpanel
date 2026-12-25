@@ -53,6 +53,7 @@ var safeBackupSettings = map[string]bool{
 	store.SettingClientTokenLifetimeH:     true,
 	mailauth.SettingRequireEmail2FA:       true,
 	SettingTelegramLoginEnabled:           true,
+	SettingTelegramOIDCEnabled:            true,
 	"retention.login_events_days":         true,
 	"retention.connection_audits_days":    true,
 	"retention.file_transfer_audits_days": true,

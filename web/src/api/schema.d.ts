@@ -5961,6 +5961,12 @@ export interface components {
                 login_enabled: boolean;
                 /** @description Optional proxy URL (http, https, socks5, socks5h); credentials are masked. */
                 proxy_url: string;
+                /** @description Allow Telegram OpenID Connect (oauth.telegram.org) sign-in. */
+                oidc_enabled: boolean;
+                /** @description Optional OIDC Client ID override (empty = bot ID derived from bot_token). */
+                oidc_client_id: string;
+                /** @description Whether a Telegram OIDC client secret is stored. */
+                oidc_has_secret: boolean;
             };
             monitoring: {
                 /** @description Export rdpanel_presence_device_online, one series per device. Default RDPANEL_METRICS_PER_DEVICE. */
@@ -6090,6 +6096,10 @@ export interface components {
                 login_enabled?: boolean;
                 /** @description Optional proxy URL (http, https, socks5, socks5h); null or empty = direct. */
                 proxy_url?: string | null;
+                oidc_enabled?: boolean;
+                oidc_client_id?: string;
+                /** @description Write-only Telegram OIDC client secret; null or empty clears it. */
+                oidc_client_secret?: string | null;
             };
             monitoring?: {
                 metrics_per_device?: boolean;
@@ -6937,6 +6947,8 @@ export interface operations {
                             enabled: boolean;
                             /** @description Numeric bot ID prefix before ':' (never the bot token). */
                             bot_id: string;
+                            /** @description Whether Telegram OpenID Connect (oauth.telegram.org) sign-in is enabled. */
+                            oidc_enabled?: boolean;
                         };
                     };
                 };

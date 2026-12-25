@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strings"
 
 	"github.com/bropines/rdpanel/internal/config"
 	"github.com/bropines/rdpanel/internal/crypto"
@@ -29,6 +30,7 @@ const (
 	KeyWebhook               = "webhook"
 	KeyTelegram              = "telegram"
 	KeyTelegramProxy         = "telegram.proxy_url"
+	KeyTelegramOIDC          = "telegram.oidc"
 	KeyMetricsPerDevice      = "metrics.per_device"
 	KeySysinfoPresets        = "clients.sysinfo_presets"
 	KeyLogLevel              = "log.level"
@@ -274,6 +276,36 @@ func (r *Runtime) SealTelegramToken(token string) ([]byte, error) {
 		return nil, errors.New("runtimecfg: no AEAD key for the Telegram bot token")
 	}
 	return r.aead.SealString(token, crypto.TelegramTokenAD())
+}
+
+// TelegramOIDC is the stored Telegram OpenID Connect configuration
+// (https://oauth.telegram.org). SecretEnc is sealed with the AEAD key.
+type TelegramOIDC struct {
+	ClientID  string `json:"client_id,omitempty"`
+	SecretEnc []byte `json:"secret_enc,omitempty"`
+}
+
+// TelegramOIDC returns the configured Telegram OIDC client ID ("" = derive from
+// bot_token) and client secret.
+func (r *Runtime) TelegramOIDC(ctx context.Context) (clientID, clientSecret string) {
+	if r == nil || r.st == nil {
+		return "", ""
+	}
+	t := get(ctx, r, KeyTelegramOIDC, TelegramOIDC{}, nil)
+	if len(t.SecretEnc) > 0 && r.aead != nil {
+		if s, err := r.aead.OpenString(t.SecretEnc, crypto.TelegramTokenAD()); err == nil {
+			clientSecret = s
+		}
+	}
+	return strings.TrimSpace(t.ClientID), clientSecret
+}
+
+// SealTelegramOIDCSecret seals secret for TelegramOIDC.SecretEnc.
+func (r *Runtime) SealTelegramOIDCSecret(secret string) ([]byte, error) {
+	if r == nil || r.aead == nil {
+		return nil, errors.New("runtimecfg: no AEAD key for the Telegram OIDC client secret")
+	}
+	return r.aead.SealString(secret, crypto.TelegramTokenAD())
 }
 
 // TelegramProxy returns the configured Telegram proxy URL (panel setting, else

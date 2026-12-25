@@ -253,7 +253,8 @@
     "telegramCodeHintTo": "Enviado a {{target}} por Telegram.",
     "telegramResend": "Reenviar código de Telegram",
     "telegramCodeSent": "Código de verificación enviado a tu Telegram.",
-    "useTelegramCode": "Enviar código a Telegram"
+    "useTelegramCode": "Enviar código a Telegram",
+    "continueWithTelegramOidc": "Continuar con Telegram (OIDC)"
   },
   "placeholder": {
     "notFound": "Página no encontrada",
@@ -1165,8 +1166,9 @@
       "ldap": "LDAP / AD",
       "retention": "Retención",
       "email": "Correo",
-      "alerts": "Alertas y Telegram",
-      "backup": "Copia de seguridad"
+      "alerts": "Alertas",
+      "backup": "Copia de seguridad",
+      "telegram": "Telegram"
     },
     "publicUrl": "URL pública",
     "webClientUrl": "URL del cliente web",
@@ -1391,7 +1393,17 @@
       "telegramLoginGroup": "Inicio de sesión",
       "telegramNeedToken": "Guarda primero un token del bot",
       "telegramNeedChat": "Guarda primero un ID de chat",
-      "telegramLoginDomainHint": "Solo requiere token del bot (el ID de chat es opcional). En @BotFather ejecuta /setdomain e indica {{domain}}."
+      "telegramLoginDomainHint": "Solo requiere token del bot (el ID de chat es opcional). En @BotFather ejecuta /setdomain e indica {{domain}}.",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "Activar inicio de sesión con Telegram OIDC",
+      "telegramOidcEnabledHint": "OpenID Connect oficial (Authorization Code + PKCE) vía oauth.telegram.org. Usa el proxy de Telegram si está configurado.",
+      "telegramOidcClientId": "Client ID (opcional)",
+      "telegramOidcClientIdHint": "Déjalo vacío para usar el ID numérico del bot obtenido del token.",
+      "telegramOidcClientIdAuto": "Auto (del token del bot)",
+      "telegramOidcSecret": "Client secret",
+      "telegramOidcSecretHint": "Generado en @BotFather al activar OpenID Connect Login.",
+      "telegramOidcCallback": "URL de callback",
+      "telegramOidcCallbackHint": "Añade este redirect URI en @BotFather (Bot Settings → Login Widget)."
     },
     "clientServers": {
       "title": "Direcciones para los clientes",
@@ -1428,13 +1440,14 @@
     },
     "tabHints": {
       "general": "URLs públicas, acceso de agentes MCP, documentación API y valores de cliente.",
-      "alerts": "Notificaciones de Telegram, proxy del bot y disparadores de eventos.",
+      "alerts": "Monitorización, métricas, comprobación de actualizaciones, nivel de logs y webhooks.",
       "branding": "Valores globales para todos los usuarios e inicio de sesión (los ajustes personales están en Apariencia).",
       "security": "Inicio con contraseña, 2FA obligatoria, duración de sesiones y passkeys.",
       "ldap": "Sincronización de directorio e inicio de sesión LDAP / Active Directory.",
       "email": "Servidor SMTP saliente para códigos de verificación y restablecimiento.",
       "retention": "Retención automática para registros de conexiones, archivos, alarmas y admin.",
-      "backup": "Exportar o restaurar configuración, usuarios, dispositivos y libretas."
+      "backup": "Exportar o restaurar configuración, usuarios, dispositivos y libretas.",
+      "telegram": "Credenciales del bot, proxy, chat de alertas, acceso por bot/widget y Telegram OIDC."
     },
     "wol": {
       "title": "Wake-on-LAN",

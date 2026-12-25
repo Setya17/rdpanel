@@ -27,7 +27,7 @@ export type MfaMethod = NonNullable<LoginResponse["mfa_methods"]>[number] | "tel
 export type LoginResponseWithTelegram = LoginResponse & { telegram_hint?: string };
 export type LoginResult = { kind: "ok"; me: Me } | { kind: "mfa"; methods?: MfaMethod[]; emailHint?: string; telegramHint?: string };
 export type AuthOptions = Schemas["AuthOptions"];
-export type TelegramLoginOption = { enabled: boolean; bot_id: string };
+export type TelegramLoginOption = { enabled: boolean; bot_id: string; oidc_enabled?: boolean };
 export type TelegramAuthInput = Schemas["TelegramAuthInput"];
 export type TelegramBotStart = {
   challenge_id: string;
@@ -101,6 +101,9 @@ export function authApi(client: ApiClient = api) {
     /** Polls a Telegram bot deep-link sign-in challenge. */
     telegramBotPoll: (challenge_id: string) =>
       client.request<TelegramBotLoginPoll>("/auth/telegram/bot/poll", { method: "POST", body: { challenge_id } }),
+    /** Starts a Telegram OIDC (oauth.telegram.org) login flow. */
+    telegramOidcStart: async (): Promise<string> =>
+      (await client.request<{ auth_url: string }>("/auth/telegram/oidc/start", { method: "POST" })).auth_url,
     /** Sends or resends a 6-digit 2FA code to the linked Telegram account. */
     mfaTelegramSend: () => client.request<{ telegram_hint: string }>("/auth/mfa/telegram/send", { method: "POST" }),
     /** Starts a panel OIDC login; resolves to the IdP URL to navigate to. */

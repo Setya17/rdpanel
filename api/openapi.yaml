@@ -391,6 +391,7 @@ paths:
                     properties:
                       enabled: { type: boolean }
                       bot_id: { type: string, description: "Numeric bot ID prefix before ':' (never the bot token)." }
+                      oidc_enabled: { type: boolean, description: "Whether Telegram OpenID Connect (oauth.telegram.org) sign-in is enabled." }
   /auth/telegram:
     post:
       tags: [auth]
@@ -7553,13 +7554,16 @@ components:
         telegram:
           type: object
           description: "Approval requests and critical alerts to a Telegram chat through a bot (notifications only). Defaults RDPANEL_TELEGRAM_BOT_TOKEN, RDPANEL_TELEGRAM_CHAT_ID and RDPANEL_TELEGRAM_THREAD_ID. The token is never returned."
-          required: [chat_id, thread_id, has_token, login_enabled, proxy_url]
+          required: [chat_id, thread_id, has_token, login_enabled, proxy_url, oidc_enabled, oidc_client_id, oidc_has_secret]
           properties:
             chat_id: { type: string, description: "Empty = off." }
             thread_id: { type: string, description: "Topic of a forum group (message_thread_id); empty = the chat itself." }
             has_token: { type: boolean }
             login_enabled: { type: boolean, description: "Allow Telegram Login Widget sign-in." }
             proxy_url: { type: string, description: "Optional proxy URL (http, https, socks5, socks5h); credentials are masked." }
+            oidc_enabled: { type: boolean, description: "Allow Telegram OpenID Connect (oauth.telegram.org) sign-in." }
+            oidc_client_id: { type: string, description: "Optional OIDC Client ID override (empty = bot ID derived from bot_token)." }
+            oidc_has_secret: { type: boolean, description: "Whether a Telegram OIDC client secret is stored." }
         monitoring:
           type: object
           required: [metrics_per_device]
@@ -7697,6 +7701,9 @@ components:
             bot_token: { type: [string, "null"], description: "From @BotFather. Absent = keep; null or empty = off. Stored encrypted." }
             login_enabled: { type: boolean }
             proxy_url: { type: [string, "null"], description: "Optional proxy URL (http, https, socks5, socks5h); null or empty = direct." }
+            oidc_enabled: { type: boolean }
+            oidc_client_id: { type: string, maxLength: 64 }
+            oidc_client_secret: { type: [string, "null"], description: "Write-only Telegram OIDC client secret; null or empty clears it." }
         monitoring:
           type: object
           additionalProperties: false

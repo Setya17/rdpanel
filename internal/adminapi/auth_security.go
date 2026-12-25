@@ -51,6 +51,7 @@ func (c *authCore) registerSecurity(r chi.Router) {
 		r.Delete("/me/telegram", c.handleUnlinkMyTelegram)
 		r.Post("/me/telegram/bot/start", c.handleTelegramBotLinkStart)
 		r.Post("/me/telegram/bot/poll", c.handleTelegramBotLinkPoll)
+		r.Post("/me/telegram/oidc/start", c.handleTelegramOIDCLinkStart)
 		r.Post("/me/telegram/mfa", c.handleSetMyTelegramMFA)
 	})
 	r.With(RequireUser).Patch("/me", c.handleUpdateProfile)

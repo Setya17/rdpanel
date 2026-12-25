@@ -137,6 +137,12 @@ export function LoginPage() {
     onError: (err) => setError(loginErrorKey(err)),
   });
 
+  const telegramOidcLogin = useMutation({
+    mutationFn: () => auth.telegramOidcStart(),
+    onSuccess: (url) => navigateExternal(url),
+    onError: (e) => setError(loginErrorKey(e)),
+  });
+
   const resendTelegram = useMutation({
     mutationFn: () => auth.mfaTelegramSend(),
     onSuccess: (res) => {
@@ -186,6 +192,7 @@ export function LoginPage() {
   const title = branding.data?.title || t("app.title");
   const oidc: AuthProvider[] = options.data?.providers ?? [];
   const telegramBotId = options.data?.telegram?.enabled ? options.data.telegram.bot_id : undefined;
+  const telegramOidcEnabled = !!options.data?.telegram?.oidc_enabled;
   const mfaPasskey = canPasskey && !isEmail && (mfaMethods === undefined || mfaMethods.includes("passkey"));
   const headTitle = step === "mfa" ? t("login.mfaTitle") : step === "forgot" ? t("login.forgotTitle") : title;
   const headDesc =
@@ -296,7 +303,7 @@ export function LoginPage() {
                   {login.isPending && <Loader2 className="animate-spin" />}
                   {login.isPending ? t("login.submitting") : t("login.submit")}
                 </Button>
-                {(oidc.length > 0 || canPasskey || !!telegramBotId) && (
+                {(oidc.length > 0 || canPasskey || !!telegramBotId || telegramOidcEnabled) && (
                   <>
                     <div className="flex w-full items-center gap-3 text-xs text-muted-foreground">
                       <Separator className="flex-1" />
@@ -364,6 +371,21 @@ export function LoginPage() {
                           }}
                         />
                       </>
+                    )}
+                    {telegramOidcEnabled && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full border-[#2AABEE]/40 text-[#2AABEE] hover:bg-[#2AABEE]/10 hover:text-[#229ED9] dark:border-[#2AABEE]/50"
+                        disabled={telegramOidcLogin.isPending}
+                        onClick={() => {
+                          setError(null);
+                          telegramOidcLogin.mutate();
+                        }}
+                      >
+                        {telegramOidcLogin.isPending ? <Loader2 className="animate-spin" /> : <TelegramIcon />}
+                        {t("login.continueWithTelegramOidc")}
+                      </Button>
                     )}
                     {oidc.map((p) => (
                       <Button

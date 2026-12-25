@@ -251,7 +251,8 @@
     "telegramCodeHintTo": "Telegramon elküldve ide: {{target}}.",
     "telegramResend": "Telegram-kód újraküldése",
     "telegramCodeSent": "Az ellenőrző kódot elküldtük a Telegramodra.",
-    "useTelegramCode": "Kód küldése Telegramra"
+    "useTelegramCode": "Kód küldése Telegramra",
+    "continueWithTelegramOidc": "Folytatás Telegrammal (OIDC)"
   },
   "placeholder": {
     "notFound": "Az oldal nem található",
@@ -1138,8 +1139,9 @@
       "ldap": "LDAP / AD",
       "retention": "Megőrzés",
       "email": "E-mail",
-      "alerts": "Riasztások és Telegram",
-      "backup": "Biztonsági mentés"
+      "alerts": "Riasztások",
+      "backup": "Biztonsági mentés",
+      "telegram": "Telegram"
     },
     "publicUrl": "Nyilvános URL",
     "webClientUrl": "Webes kliens URL-je",
@@ -1363,7 +1365,17 @@
       "telegramLoginGroup": "Bejelentkezés",
       "telegramNeedToken": "Előbb ments el egy bot tokent",
       "telegramNeedChat": "Előbb ments el egy chat ID-t",
-      "telegramLoginDomainHint": "Bot token kell hozzá (a chat ID nem kötelező). A @BotFatherben futtasd a /setdomain parancsot, és add meg: {{domain}}."
+      "telegramLoginDomainHint": "Bot token kell hozzá (a chat ID nem kötelező). A @BotFatherben futtasd a /setdomain parancsot, és add meg: {{domain}}.",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "Telegram OIDC bejelentkezés engedélyezése",
+      "telegramOidcEnabledHint": "Hivatalos OpenID Connect (Authorization Code + PKCE) az oauth.telegram.org-on keresztül. Beállított Telegram proxy esetén azon át cserél tokent.",
+      "telegramOidcClientId": "Client ID (opcionális)",
+      "telegramOidcClientIdHint": "Üresen a bot tokenből származtatott numerikus bot ID-t használja.",
+      "telegramOidcClientIdAuto": "Automatikus (bot tokenből)",
+      "telegramOidcSecret": "Client secret",
+      "telegramOidcSecretHint": "A @BotFather generálja az OpenID Connect Login bekapcsolásakor.",
+      "telegramOidcCallback": "Callback URL",
+      "telegramOidcCallbackHint": "Add hozzá ezt a redirect URI-t a @BotFather-ben (Bot Settings → Login Widget)."
     },
     "clientServers": {
       "title": "Címek a klienseknek",
@@ -1400,13 +1412,14 @@
     },
     "tabHints": {
       "general": "Nyilvános panel-URL-ek, MCP-ügynök-hozzáférés, API-dokumentáció és kliens-alapértelmezések.",
-      "alerts": "Telegram-bot értesítések, proxybeállítások és eseményriasztások.",
+      "alerts": "Monitorozás, metrikák, frissítés-ellenőrzés, naplózási szint és webhookok.",
       "branding": "Az egész szerverre érvényes alapértelmezések minden felhasználónak és a bejelentkezési oldalnak (a személyes beállítások a Megjelenés alatt vannak).",
       "security": "Jelszavas bejelentkezés, kötelező 2FA, munkamenetek élettartama és WebAuthn passkey-k.",
       "ldap": "Címtár-szinkronizálás és vállalati LDAP / Active Directory bejelentkezés.",
       "email": "A kimenő SMTP-szerver az ellenőrző kódokhoz és a jelszó-visszaállításhoz.",
       "retention": "A kapcsolat-, átvitel-, riasztás- és admin-naplók automatikus törlési ideje.",
-      "backup": "A panel beállításainak, felhasználóinak, eszközeinek és címjegyzékeinek exportálása vagy visszaállítása."
+      "backup": "A panel beállításainak, felhasználóinak, eszközeinek és címjegyzékeinek exportálása vagy visszaállítása.",
+      "telegram": "Bot adatok, proxy, riasztási chat, Bot/Widget belépés és Telegram OIDC."
     },
     "wol": {
       "title": "Wake-on-LAN",

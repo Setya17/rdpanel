@@ -255,7 +255,8 @@
     "telegramCodeHintTo": "Отправлен в {{target}} через Telegram.",
     "telegramResend": "Отправить код ещё раз",
     "telegramCodeSent": "Код подтверждения отправлен в Telegram.",
-    "useTelegramCode": "Отправить код в Telegram"
+    "useTelegramCode": "Отправить код в Telegram",
+    "continueWithTelegramOidc": "Войти через Telegram (OIDC)"
   },
   "placeholder": {
     "notFound": "Страница не найдена",
@@ -1192,8 +1193,9 @@
       "ldap": "LDAP / AD",
       "retention": "Хранение",
       "email": "Почта",
-      "alerts": "Уведомления и Telegram",
-      "backup": "Бэкап"
+      "alerts": "Оповещения",
+      "backup": "Бэкап",
+      "telegram": "Telegram"
     },
     "publicUrl": "Публичный адрес",
     "webClientUrl": "Адрес веб-клиента",
@@ -1419,7 +1421,17 @@
       "telegramLoginGroup": "Вход в панель",
       "telegramNeedToken": "Сначала сохраните токен бота",
       "telegramNeedChat": "Сначала сохраните Chat ID",
-      "telegramLoginDomainHint": "Нужен только токен бота (Chat ID не обязателен). В @BotFather выполните /setdomain и укажите {{domain}}."
+      "telegramLoginDomainHint": "Нужен только токен бота (Chat ID не обязателен). В @BotFather выполните /setdomain и укажите {{domain}}.",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "Вход через Telegram OIDC",
+      "telegramOidcEnabledHint": "Официальный OpenID Connect (Authorization Code + PKCE) через oauth.telegram.org. Обмен токена идёт через прокси Telegram, если он задан.",
+      "telegramOidcClientId": "Client ID (необязательно)",
+      "telegramOidcClientIdHint": "Оставьте пустым, чтобы использовать числовой ID бота из токена.",
+      "telegramOidcClientIdAuto": "Авто (из токена бота)",
+      "telegramOidcSecret": "Client secret",
+      "telegramOidcSecretHint": "Выдаётся в @BotFather при включении OpenID Connect Login.",
+      "telegramOidcCallback": "Callback URL",
+      "telegramOidcCallbackHint": "Добавьте этот redirect URI в @BotFather (Bot Settings → Login Widget)."
     },
     "clientServers": {
       "title": "Адреса для клиентов",
@@ -1456,13 +1468,14 @@
     },
     "tabHints": {
       "general": "Публичные адреса панели, доступ MCP-агентов, документация API и параметры клиентов.",
-      "alerts": "Уведомления в Telegram, прокси для бота и триггеры событий.",
+      "alerts": "Мониторинг, метрики, проверка обновлений, уровень логов и вебхуки.",
       "branding": "Глобальный стиль по умолчанию для всех пользователей и страницы входа (личные настройки — в «Оформлении»).",
       "security": "Вход по паролю, обязательная 2FA, срок жизни сессий и passkey.",
       "ldap": "Синхронизация каталога и корпоративный вход через LDAP / Active Directory.",
       "email": "Исходящий SMTP-сервер для кодов подтверждения и сброса пароля.",
       "retention": "Сроки хранения журналов подключений, файлов, тревог и действий админов.",
-      "backup": "Экспорт и восстановление конфигурации, пользователей, устройств и адресных книг."
+      "backup": "Экспорт и восстановление конфигурации, пользователей, устройств и адресных книг.",
+      "telegram": "Токен бота, прокси, чат оповещений, вход через бота/виджет и Telegram OIDC."
     },
     "wol": {
       "title": "Wake-on-LAN",

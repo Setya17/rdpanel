@@ -146,6 +146,8 @@ func (c *authCore) registerAuth(r chi.Router) {
 	r.Post("/auth/telegram", c.handleTelegramLogin)
 	r.Post("/auth/telegram/bot/start", c.handleTelegramBotLoginStart)
 	r.Post("/auth/telegram/bot/poll", c.handleTelegramBotLoginPoll)
+	r.Post("/auth/telegram/oidc/start", c.handleTelegramOIDCLoginStart)
+	r.Get("/auth/telegram/oidc/callback", c.handleTelegramOIDCCallback)
 	r.Post("/auth/mfa/telegram/send", c.handleMFATelegramSend)
 	r.Post("/auth/oidc/{slug}/start", c.handleOIDCStart)
 	r.Get("/auth/oidc/complete", c.handleOIDCComplete)
@@ -517,8 +519,9 @@ type providerOptionDTO struct {
 }
 
 type telegramLoginOptionDTO struct {
-	Enabled bool   `json:"enabled"`
-	BotID   string `json:"bot_id"`
+	Enabled     bool   `json:"enabled"`
+	BotID       string `json:"bot_id"`
+	OIDCEnabled bool   `json:"oidc_enabled,omitempty"`
 }
 
 // loginOptionsDTO is the /auth/providers body: provider buttons plus whether
@@ -549,11 +552,21 @@ func (c *authCore) handleProviders(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	var tgOpt *telegramLoginOptionDTO
+	var tgBotEnabled bool
+	var tgBotID string
 	if enabled, err := store.GetOr(r.Context(), c.d.Store.Settings, SettingTelegramLoginEnabled, false); err == nil && enabled {
 		if tok, _, _ := c.d.rt().Telegram(r.Context()); tok != "" {
 			if botID := telegramBotID(tok); botID != "" {
-				tgOpt = &telegramLoginOptionDTO{Enabled: true, BotID: botID}
+				tgBotEnabled, tgBotID = true, botID
 			}
+		}
+	}
+	tgOIDCEnabled, _, _ := c.telegramOIDCConfig(r.Context())
+	if tgBotEnabled || tgOIDCEnabled {
+		tgOpt = &telegramLoginOptionDTO{
+			Enabled:     tgBotEnabled,
+			BotID:       tgBotID,
+			OIDCEnabled: tgOIDCEnabled,
 		}
 	}
 	httpx.WriteJSON(w, http.StatusOK, loginOptionsDTO{Items: out, Passkey: c.pk.available(), Telegram: tgOpt})

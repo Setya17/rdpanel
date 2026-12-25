@@ -179,13 +179,19 @@ type webhookSettings struct {
 // SettingTelegramLoginEnabled enables Telegram Login Widget sign-in.
 const SettingTelegramLoginEnabled = "telegram.login_enabled"
 
-// telegramSettings never carries the bot token, only whether one is set.
+// SettingTelegramOIDCEnabled enables Telegram OpenID Connect (oauth.telegram.org) sign-in.
+const SettingTelegramOIDCEnabled = "telegram.oidc_enabled"
+
+// telegramSettings never carries the bot token or OIDC secret, only whether one is set.
 type telegramSettings struct {
-	ChatID       string `json:"chat_id"`
-	ThreadID     string `json:"thread_id"`
-	HasToken     bool   `json:"has_token"`
-	LoginEnabled bool   `json:"login_enabled"`
-	ProxyURL     string `json:"proxy_url"`
+	ChatID        string `json:"chat_id"`
+	ThreadID      string `json:"thread_id"`
+	HasToken      bool   `json:"has_token"`
+	LoginEnabled  bool   `json:"login_enabled"`
+	ProxyURL      string `json:"proxy_url"`
+	OIDCEnabled   bool   `json:"oidc_enabled"`
+	OIDCClientID  string `json:"oidc_client_id"`
+	OIDCHasSecret bool   `json:"oidc_has_secret"`
 }
 
 type monitoringSettings struct {
@@ -374,8 +380,20 @@ func (a *resources) loadSettings(ctx context.Context) (panelSettingsDTO, error) 
 	tgToken, tgChat, tgThread := rt.Telegram(ctx)
 	tgLoginEnabled, e := store.GetOr(ctx, st, SettingTelegramLoginEnabled, false)
 	errs(e)
+	tgOIDCEnabled, e := store.GetOr(ctx, st, SettingTelegramOIDCEnabled, false)
+	errs(e)
+	tgOIDCClientID, tgOIDCSecret := rt.TelegramOIDC(ctx)
 	tgProxy := telegram.MaskProxyURL(rt.TelegramProxy(ctx))
-	s.Telegram = telegramSettings{ChatID: tgChat, ThreadID: tgThread, HasToken: tgToken != "", LoginEnabled: tgLoginEnabled, ProxyURL: tgProxy}
+	s.Telegram = telegramSettings{
+		ChatID:        tgChat,
+		ThreadID:      tgThread,
+		HasToken:      tgToken != "",
+		LoginEnabled:  tgLoginEnabled,
+		ProxyURL:      tgProxy,
+		OIDCEnabled:   tgOIDCEnabled,
+		OIDCClientID:  tgOIDCClientID,
+		OIDCHasSecret: tgOIDCSecret != "",
+	}
 	s.Monitoring.MetricsPerDevice = rt.MetricsPerDevice(ctx)
 	s.Clients.SysinfoPresets = rt.SysinfoPresets(ctx)
 	s.Agents.AccessWindowsEnforce = rt.AgentWindowsEnforced(ctx)
@@ -469,11 +487,14 @@ type panelSettingsPatch struct {
 		Secret opt[string] `json:"secret"`
 	} `json:"webhook"`
 	Telegram *struct {
-		ChatID       *string     `json:"chat_id"`
-		ThreadID     *string     `json:"thread_id"`
-		BotToken     opt[string] `json:"bot_token"`
-		LoginEnabled *bool       `json:"login_enabled"`
-		ProxyURL     opt[string] `json:"proxy_url"`
+		ChatID           *string     `json:"chat_id"`
+		ThreadID         *string     `json:"thread_id"`
+		BotToken         opt[string] `json:"bot_token"`
+		LoginEnabled     *bool       `json:"login_enabled"`
+		ProxyURL         opt[string] `json:"proxy_url"`
+		OIDCEnabled      *bool       `json:"oidc_enabled"`
+		OIDCClientID     *string     `json:"oidc_client_id"`
+		OIDCClientSecret opt[string] `json:"oidc_client_secret"`
 	} `json:"telegram"`
 	Monitoring *struct {
 		MetricsPerDevice *bool `json:"metrics_per_device"`
@@ -691,6 +712,36 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 		if p.LoginEnabled != nil {
 			set[SettingTelegramLoginEnabled] = *p.LoginEnabled
 		}
+		if p.OIDCEnabled != nil {
+			set[SettingTelegramOIDCEnabled] = *p.OIDCEnabled
+		}
+		if p.OIDCClientID != nil || p.OIDCClientSecret.Set {
+			curCID, curSecret := a.d.rt().TelegramOIDC(ctx)
+			oidcCfg := runtimecfg.TelegramOIDC{ClientID: curCID}
+			if p.OIDCClientID != nil {
+				oidcCfg.ClientID = strings.TrimSpace(*p.OIDCClientID)
+				if len(oidcCfg.ClientID) > 64 {
+					f["telegram.oidc_client_id"] = "must be at most 64 characters"
+				}
+			}
+			secret := curSecret
+			if p.OIDCClientSecret.Set {
+				secret = ""
+				if !p.OIDCClientSecret.Null {
+					secret = strings.TrimSpace(p.OIDCClientSecret.V)
+				}
+			}
+			if secret != "" && len(f) == 0 {
+				enc, err := a.d.rt().SealTelegramOIDCSecret(secret)
+				if err != nil {
+					a.fail500(w, r, "update settings", err)
+					return
+				}
+				oidcCfg.SecretEnc = enc
+				webhookSecrets = append(webhookSecrets, secret)
+			}
+			set[runtimecfg.KeyTelegramOIDC] = oidcCfg
+		}
 		if p.ProxyURL.Set {
 			proxy := ""
 			if !p.ProxyURL.Null {
@@ -866,7 +917,7 @@ func (a *resources) handleUpdateSettings(w http.ResponseWriter, r *http.Request)
 			if err := tx.Settings.Set(ctx, k, v, &actor); err != nil {
 				return err
 			}
-			if k == store.SettingBrandingWelcome || k == runtimecfg.KeyWebhook || k == runtimecfg.KeyTelegram || k == runtimecfg.KeyTelegramProxy {
+			if k == store.SettingBrandingWelcome || k == runtimecfg.KeyWebhook || k == runtimecfg.KeyTelegram || k == runtimecfg.KeyTelegramProxy || k == runtimecfg.KeyTelegramOIDC {
 				changes[k] = "changed"
 			} else {
 				changes[k] = []any{rawOrNil(old), v}

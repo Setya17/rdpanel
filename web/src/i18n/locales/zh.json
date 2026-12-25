@@ -249,7 +249,8 @@
     "telegramCodeHintTo": "已通过 Telegram 发送至 {{target}}。",
     "telegramResend": "重新发送 Telegram 验证码",
     "telegramCodeSent": "验证码已发送至您的 Telegram。",
-    "useTelegramCode": "发送验证码到 Telegram"
+    "useTelegramCode": "发送验证码到 Telegram",
+    "continueWithTelegramOidc": "通过 Telegram 登录 (OIDC)"
   },
   "placeholder": {
     "notFound": "找不到页面",
@@ -1111,8 +1112,9 @@
       "ldap": "LDAP/AD",
       "retention": "保留期限",
       "email": "电子邮件",
-      "alerts": "告警与 Telegram",
-      "backup": "备份"
+      "alerts": "告警",
+      "backup": "备份",
+      "telegram": "Telegram"
     },
     "publicUrl": "公共网址",
     "webClientUrl": "网络客户端 URL",
@@ -1335,7 +1337,17 @@
       "telegramLoginGroup": "登录",
       "telegramNeedToken": "请先保存 Bot Token",
       "telegramNeedChat": "请先保存 Chat ID",
-      "telegramLoginDomainHint": "仅需 Bot Token（Chat ID 可选）。请在 @BotFather 中执行 /setdomain 并设置 {{domain}}。"
+      "telegramLoginDomainHint": "仅需 Bot Token（Chat ID 可选）。请在 @BotFather 中执行 /setdomain 并设置 {{domain}}。",
+      "telegramOidcGroup": "Telegram OIDC (oauth.telegram.org)",
+      "telegramOidcEnabled": "启用 Telegram OIDC 登录",
+      "telegramOidcEnabledHint": "通过 oauth.telegram.org 的官方 OpenID Connect (Authorization Code + PKCE)。如已配置，将通过上方 Telegram 代理交换令牌。",
+      "telegramOidcClientId": "Client ID（可选）",
+      "telegramOidcClientIdHint": "留空则使用从 Bot Token 解析的 Bot ID。",
+      "telegramOidcClientIdAuto": "自动（来自 Bot Token）",
+      "telegramOidcSecret": "Client Secret",
+      "telegramOidcSecretHint": "在 @BotFather 启用 OpenID Connect Login 时生成。",
+      "telegramOidcCallback": "回调 URL",
+      "telegramOidcCallbackHint": "将此回调地址添加到 @BotFather (Bot Settings → Login Widget)。"
     },
     "clientServers": {
       "title": "客户端地址",
@@ -1372,13 +1384,14 @@
     },
     "tabHints": {
       "general": "面板公网地址、MCP 代理权限、API 文档与客户端默认配置。",
-      "alerts": "Telegram 机器人通知、代理设置及事件告警触发器。",
+      "alerts": "监控、指标、更新检查、日志级别和 Webhook。",
       "branding": "面向所有用户和登录页的服务器默认品牌样式（个人偏好请在“外观”中设置）。",
       "security": "密码登录、强制 2FA、会话有效期与通行密钥。",
       "ldap": "目录同步与 LDAP / Active Directory 企业登录。",
       "email": "用于验证码和密码重置的发件 SMTP 服务器。",
       "retention": "连接、文件传输、告警与管理员日志的自动清理周期。",
-      "backup": "导出或恢复面板配置、用户、设备与地址簿。"
+      "backup": "导出或恢复面板配置、用户、设备与地址簿。",
+      "telegram": "Bot 凭据、代理、告警群聊、Bot/组件登录和 Telegram OIDC。"
     },
     "wol": {
       "title": "Wake-on-LAN",

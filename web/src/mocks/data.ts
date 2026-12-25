@@ -629,7 +629,16 @@ export const panelSettings: S["PanelSettings"] = {
   client_downloads: { enabled: true, version: "" },
   client_servers: { id_server: "", relay_server: "", auto_id_server: "desk.example.com", auto_relay_server: "desk.example.com" },
   webhook: { url: "", has_secret: false },
-  telegram: { chat_id: "", thread_id: "", has_token: false, login_enabled: false, proxy_url: "" },
+  telegram: {
+    chat_id: "",
+    thread_id: "",
+    has_token: false,
+    login_enabled: false,
+    proxy_url: "",
+    oidc_enabled: false,
+    oidc_client_id: "",
+    oidc_has_secret: false,
+  },
   monitoring: { metrics_per_device: false },
   clients: { sysinfo_presets: true },
   agents: {

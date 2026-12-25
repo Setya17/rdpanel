@@ -27,7 +27,8 @@ import { z } from "zod";
 
 import { saveBlob } from "@/api/client";
 import { aboutQuery, backupApi, dashboardApi, settingsApi, type BackupBundle, type PanelSettings, type PanelSettingsPatch } from "@/api/system";
-import { ConfirmDialog, ErrorState, Field, Markdown, PageHeader, useToastError } from "@/components";
+import { ConfirmDialog, CopyButton, ErrorState, Field, Markdown, PageHeader, useToastError } from "@/components";
+import { TelegramIcon } from "@/components/TelegramIcon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,6 +147,10 @@ export const settingsSchema = z.object({
   telegram_login_enabled: z.boolean(),
   telegram_proxy_url: telegramProxyUrl,
   telegram_proxy_url_clear: z.boolean(),
+  telegram_oidc_enabled: z.boolean(),
+  telegram_oidc_client_id: z.string().trim().max(64),
+  telegram_oidc_client_secret: z.string().trim(),
+  telegram_oidc_client_secret_clear: z.boolean(),
   share_page_title: z.string().trim().max(80, "validation.tooLong"),
   share_description: z.string().max(500, "validation.tooLong"),
   password_login_enabled: z.boolean(),
@@ -220,6 +225,10 @@ function toValues(s: PanelSettings): SettingsValues {
     telegram_login_enabled: s.telegram.login_enabled,
     telegram_proxy_url: "",
     telegram_proxy_url_clear: false,
+    telegram_oidc_enabled: s.telegram.oidc_enabled,
+    telegram_oidc_client_id: s.telegram.oidc_client_id,
+    telegram_oidc_client_secret: "",
+    telegram_oidc_client_secret_clear: false,
     share_page_title: s.share_links.page_title,
     share_description: s.share_links.description,
     password_login_enabled: s.auth.password_login_enabled,
@@ -271,8 +280,15 @@ export function toPatch(v: SettingsValues): PanelSettingsPatch {
       chat_id: v.telegram_chat_id.trim(),
       thread_id: v.telegram_thread_id.trim(),
       login_enabled: v.telegram_login_enabled,
+      oidc_enabled: v.telegram_oidc_enabled,
+      oidc_client_id: v.telegram_oidc_client_id.trim(),
       ...(v.telegram_token_clear ? { bot_token: null } : v.telegram_token.trim() ? { bot_token: v.telegram_token.trim() } : {}),
       ...(v.telegram_proxy_url_clear ? { proxy_url: null } : v.telegram_proxy_url.trim() ? { proxy_url: v.telegram_proxy_url.trim() } : {}),
+      ...(v.telegram_oidc_client_secret_clear
+        ? { oidc_client_secret: null }
+        : v.telegram_oidc_client_secret.trim()
+          ? { oidc_client_secret: v.telegram_oidc_client_secret.trim() }
+          : {}),
     },
     share_links: { enabled: v.share_links_enabled, page_title: v.share_page_title.trim(), description: v.share_description.trim() },
     auth: {
@@ -501,6 +517,10 @@ function TelegramFields({ form, settings }: { form: ReturnType<typeof useForm<Se
         ? t("settings.rt.telegramSaveFirst")
         : undefined;
   const domain = typeof window !== "undefined" ? window.location.host : "";
+  const callbackUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/api/v1/admin/auth/telegram/oidc/callback`
+      : "/api/v1/admin/auth/telegram/oidc/callback";
 
   return (
     <Section title={t("settings.rt.telegramSection")} description={t("settings.rt.telegramSectionHint")}>
@@ -605,6 +625,71 @@ function TelegramFields({ form, settings }: { form: ReturnType<typeof useForm<Se
           }
         />
         {domain && <p className="text-xs text-muted-foreground">{t("settings.rt.telegramLoginDomainHint", { domain })}</p>}
+      </div>
+
+      <div className="space-y-3 rounded-lg bg-muted/35 p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{t("settings.rt.telegramOidcGroup")}</p>
+        <SwitchRow
+          id="s-telegram_oidc_enabled"
+          label={t("settings.rt.telegramOidcEnabled")}
+          hint={t("settings.rt.telegramOidcEnabledHint")}
+          control={
+            <Controller
+              control={form.control}
+              name="telegram_oidc_enabled"
+              render={({ field }) => <Switch id="s-telegram_oidc_enabled" checked={field.value} onCheckedChange={field.onChange} />}
+            />
+          }
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <Field
+            label={t("settings.rt.telegramOidcClientId")}
+            htmlFor="s-telegram_oidc_client_id"
+            hint={t("settings.rt.telegramOidcClientIdHint")}
+          >
+            <Input
+              id="s-telegram_oidc_client_id"
+              className="max-w-72 font-mono text-xs"
+              placeholder={t("settings.rt.telegramOidcClientIdAuto")}
+              {...form.register("telegram_oidc_client_id")}
+            />
+          </Field>
+          <Field
+            label={t("settings.rt.telegramOidcSecret")}
+            htmlFor="s-telegram_oidc_client_secret"
+            hint={t("settings.rt.telegramOidcSecretHint")}
+          >
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                id="s-telegram_oidc_client_secret"
+                type="password"
+                autoComplete="off"
+                className="max-w-72"
+                placeholder={saved.oidc_has_secret && !form.watch("telegram_oidc_client_secret_clear") ? t("settings.rt.webhookSecretSet") : ""}
+                disabled={form.watch("telegram_oidc_client_secret_clear")}
+                {...form.register("telegram_oidc_client_secret")}
+              />
+              {saved.oidc_has_secret && (
+                <Controller
+                  control={form.control}
+                  name="telegram_oidc_client_secret_clear"
+                  render={({ field }) => (
+                    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      {t("settings.rt.webhookSecretClear")}
+                    </label>
+                  )}
+                />
+              )}
+            </div>
+          </Field>
+        </div>
+        <Field label={t("settings.rt.telegramOidcCallback")} hint={t("settings.rt.telegramOidcCallbackHint")}>
+          <div className="flex items-center gap-2">
+            <Input readOnly value={callbackUrl} className="max-w-lg font-mono text-xs" />
+            <CopyButton value={callbackUrl} />
+          </div>
+        </Field>
       </div>
     </Section>
   );
@@ -754,6 +839,7 @@ export function SettingsPage() {
         <TabsList className="flex-wrap">
           <TabsTrigger value="general"><SlidersHorizontal />{t("settings.tabs.general")}</TabsTrigger>
           <TabsTrigger value="alerts"><Bell />{t("settings.tabs.alerts")}</TabsTrigger>
+          <TabsTrigger value="telegram"><TelegramIcon />{t("settings.tabs.telegram")}</TabsTrigger>
           <TabsTrigger value="branding"><Palette />{t("settings.tabs.branding")}</TabsTrigger>
           <TabsTrigger value="security"><ShieldCheck />{t("settings.tabs.security")}</TabsTrigger>
           <TabsTrigger value="ldap"><FolderTree />{t("settings.tabs.ldap")}</TabsTrigger>
@@ -1048,6 +1134,9 @@ export function SettingsPage() {
               </Field>
             )}
           </Section>
+        </TabsContent>
+
+        <TabsContent value="telegram" className="space-y-4">
           <TelegramFields form={form} settings={q.data} />
         </TabsContent>
 
